@@ -8,6 +8,8 @@ packages:
 # verified set. Remove these overrides (and the speedy-router aliases in apps/webclient/vite.config.ts) to go back to TanStack
 # Router, then update the family together.
 overrides:
+  cross-spawn: 7.1.1
+  minimatch: 11.0.10
   "@tanstack/history": 1.162.1
   "@tanstack/react-router": 1.170.30
   "@tanstack/react-router-devtools": 1.167.1
