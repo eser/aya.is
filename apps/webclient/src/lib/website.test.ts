@@ -108,6 +108,16 @@ describe("AYA story reader", () => {
   };
   const controls = (mode: boolean | string) =>
     Promise.resolve({ js: "trusted(" + JSON.stringify(mode) + ")", css: "" });
+  const page = {
+    id: "cv",
+    title: "CV",
+    slug: "cv",
+    summary: "",
+    sort_order: 0,
+    visibility: "public",
+    can_remove: false,
+    content: "### Engineer *(Jan 2020 - Present)*\n\n**Role**\n\n<script>bad()</script>",
+  } as const;
   it.each([
     ["%[https://youtu.be/abcdefghijk]", "media"],
     ['<PDF src="https://files.speakerdeck.com/presentations/ba782cd27ff947bfab6d9b825ef20f57/test.pdf" />', "pdf"],
@@ -117,6 +127,14 @@ describe("AYA story reader", () => {
       { ...data, domain: "profile.example", story: { ...story, content } },
       controls,
     );
+    const pageResult = await renderWebsite(
+      { ...files, "page.html": text("{{ page-reader }}") },
+      { ...data, domain: "profile.example", page: { ...page, content } },
+      controls,
+    );
+    expect(pageResult.html).toContain('trusted("' + mode + '")');
+    expect(pageResult.html).toContain("customCode()");
+    expect(pageResult.policy.includes("worker-src")).toBe(mode === "pdf");
     expect(result.sandbox).toBe("");
     expect(result.html).toContain("body{color:blue}");
     expect(result.html).toContain('trusted("' + mode + '")');
@@ -125,6 +143,27 @@ describe("AYA story reader", () => {
     expect(result.html.indexOf("localStorage.removeItem")).toBeLessThan(result.html.indexOf("customCode()"));
     expect(result.html).not.toContain("<script>bad");
     expect(result.policy.includes("worker-src")).toBe(mode === "pdf");
+  });
+  it.each(["{{ page-reader }}", "<aya-page-content></aya-page-content>", "{{ page-markdown }}"])(
+    "shares the story renderer with profile pages via %s",
+    async (template) => {
+      const result = await renderWebsite({ ...files, "page.html": text(template) }, { ...data, page }, controls);
+      const storyResult = await renderWebsite(files, { ...data, story: { ...story, content: page.content } }, controls);
+      const heading = storyResult.html.match(/<h4.*?<\/h4>/)?.[0];
+      expect(heading).toContain("<em>(Jan 2020 - Present)</em>");
+      expect(result.html).toContain(heading);
+      expect(result.html).toContain("<strong>Role</strong>");
+      expect(result.html).not.toContain("<script>bad");
+    },
+  );
+  it("keeps raw page content escaped and ignores story slots on pages", async () => {
+    const result = await renderWebsite(
+      { ...files, "page.html": text("{{ page.content }}{{ story-reader }}") },
+      { ...data, page },
+      controls,
+    );
+    expect(result.html).toContain("&lt;script&gt;");
+    expect(result.html).not.toContain("<strong>Role</strong>");
   });
   it("combines menu, story, feed and standalone media tags", async () => {
     const template =

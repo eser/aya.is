@@ -125,6 +125,9 @@ export async function renderWebsite(
   let media: "media" | "pdf" | undefined;
   let reader = false;
   const publicSite = data.domain !== undefined;
+  const detail = data.story ?? data.page;
+  const readerKey = data.story !== undefined ? "story-reader" : "page-reader";
+  const markdownKey = data.story !== undefined ? "story-markdown" : "page-markdown";
   const markdownSlots: number[] = [];
   let needsControls = false;
   let list: string | undefined;
@@ -145,8 +148,8 @@ export async function renderWebsite(
     if (depth > 5 || input.length > remaining) throw new Error("Site template limit");
     // Expand only template tags, never markup interpolated from a profile or story.
     input = input.replace(
-      /<aya-(theme-menu|language-menu|story-list|story-content)\s*>\s*<\/aya-\1\s*>/gi,
-      (_, key: string) => "{{ " + (key.toLowerCase() === "story-content" ? "story-reader" : key.toLowerCase()) + " }}",
+      /<aya-(theme-menu|language-menu|story-list|story-content|page-content)\s*>\s*<\/aya-\1\s*>/gi,
+      (_, key: string) => "{{ " + key.toLowerCase().replace(/-content$/, "-reader") + " }}",
     );
     let offset = 0;
     const tokens = /\{\{\s*([a-z.-]+|asset "[^"\n]+")\s*\}\}|\{%\s*for story in stories\s*%\}/g;
@@ -163,12 +166,8 @@ export async function renderWebsite(
         tokens.lastIndex = end.lastIndex;
       } else if (key === "header" || key === "footer" || key === "story-card" || key === "content") {
         expand(read(key === "content" ? name : "partials/" + key + ".html"), story, depth + 1);
-      } else if (
-        (key === "story-markdown" || key === "story-reader") &&
-        data.story !== undefined &&
-        story === data.story
-      ) {
-        if (key === "story-reader") reader = true;
+      } else if ((key === markdownKey || key === readerKey) && detail !== undefined && story === data.story) {
+        if (key === readerKey) reader = true;
         markdownSlots.push(chunks.length);
         append("");
       } else if (key === "story-list") {
@@ -226,9 +225,9 @@ export async function renderWebsite(
     append(input.slice(offset));
   }
   expand(source, data.story, 0);
-  if (markdownSlots.length > 0 && data.story !== undefined) {
+  if (markdownSlots.length > 0 && detail !== undefined) {
     const { storyDocument } = await import("./site-markdown.ts");
-    const { html: body, media: kind } = await storyDocument(data.story.content ?? "");
+    const { html: body, media: kind } = await storyDocument(detail.content ?? "");
     if (reader && typeof window === "undefined") media = kind;
     remaining -= body.length * markdownSlots.length;
     if (remaining < 0) throw new Error("Site output limit");

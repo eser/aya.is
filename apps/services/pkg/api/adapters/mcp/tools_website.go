@@ -35,6 +35,8 @@ heading anchors and %[YouTube URL] thumbnail links. PDF blocks become links. Raw
 JavaScript expressions in Markdown are never evaluated.
 Use {{ story-reader }} or <aya-story-content></aya-story-content> in story.html for inline
 YouTube and Speaker Deck PDF viewing alongside your own HTML, style.css and script.js.
+In page.html, use {{ page-reader }} or <aya-page-content></aya-page-content> for the same
+Markdown and inline players, or {{ page-markdown }} for links. {{ page.content }} stays escaped.
 Empty paired tags aya-theme-menu, aya-language-menu and aya-story-list expand in templates.
 Use <aya-youtube video-id="abcdefghijk"></aya-youtube> or <aya-pdf src="https://example.org/slides.pdf"></aya-pdf>
 for standalone players. External PDF servers must allow cross-origin reads.

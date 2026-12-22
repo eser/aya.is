@@ -25,10 +25,11 @@ export async function websiteResponse(request: Request, domain: string, slug: st
     if (files === null || Object.keys(files).length === 0) return null;
     const clean = cleanThemeLink(request);
     if (clean !== null) return clean;
-    const pdf = parts.length === 2 ? new URL(request.url).searchParams.get("aya-pdf") : null;
+    const pdf = parts.length > 0 ? new URL(request.url).searchParams.get("aya-pdf") : null;
     const data = await backend.siteData(base, locale, slug, parts, pdf === null && needsStoryList(files, parts));
     if (data === null) return null;
-    if (pdf !== null && data.story !== undefined) return serveStoryPdf(data.story.content ?? "", pdf);
+    const source = data.story ?? data.page;
+    if (pdf !== null && source !== undefined) return serveStoryPdf(source.content ?? "", pdf);
     const result = await renderWebsite(files, { ...data, domain, siteTheme: currentSiteTheme(request) });
     return new Response(method === "HEAD" ? null : result.html, {
       headers: {

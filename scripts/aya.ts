@@ -174,9 +174,10 @@ async function preview(token: string, profile: string, route: string) {
       return;
     }
     const pdf = new URLSearchParams(req.url.split("?")[1]).get("aya-pdf");
-    if (pdf !== null && data.story !== undefined) {
+    const source = data.story ?? data.page;
+    if (pdf !== null && source !== undefined) {
       try {
-        const response = await serveStoryPdf(data.story.content ?? "", pdf);
+        const response = await serveStoryPdf(source.content ?? "", pdf);
         const bytes = await response.arrayBuffer();
         res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(bytes));
       } catch {
