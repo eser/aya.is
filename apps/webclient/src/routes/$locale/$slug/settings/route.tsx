@@ -73,7 +73,7 @@ function SettingsLayout() {
           </p>
         </div>
 
-        <nav className="flex gap-4 border-b">
+        <nav className="flex flex-wrap gap-x-4 gap-y-2 border-b">
           <LocaleLink
             to={`/${params.slug}/settings`}
             activeOptions={{ exact: true }}

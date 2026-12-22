@@ -1,7 +1,25 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import {
+  FilePlus2,
+  FolderPlus,
+  Files,
+  Folder,
+  FileCode2,
+  FileText,
+  Upload,
+  Download,
+  Trash2,
+  Eye,
+  Globe,
+  BookOpen,
+  LockKeyhole,
+  PanelsTopLeft,
+  Save,
+  CloudUpload,
+} from "lucide-react";
+import { useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,7 +55,6 @@ function Spaces() {
   if (data === undefined || data === null) return <p role="alert">{t("Workspace.Check files or reload")}</p>;
   return (
     <section className={styles.space}>
-      <h2>{t("Workspace.Files")}</h2>
       <Editor key={params.slug} initial={data} locale={params.locale} slug={params.slug} setDirty={setDirty} />
     </section>
   );
@@ -67,7 +84,11 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
   const domains = Object.keys(snapshot.domains);
   const [domain, choose] = useState(domains[0] ?? "");
   const [path, setPath] = useState("");
-  const [active, select] = useState(Object.keys(snapshot.files)[0] ?? "");
+  const [active, select] = useState(
+    Object.hasOwn(snapshot.files, "_site/index.html") ? "_site/index.html" : (Object.keys(snapshot.files)[0] ?? ""),
+  );
+  const picker = useRef<HTMLInputElement>(null);
+  const [manual, showManual] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, message] = useState("");
   const [preview, setPreview] = useState("");
@@ -207,11 +228,29 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
   }
   return (
     <fieldset disabled={busy} className={styles.space}>
-      <legend>
-        {t("Workspace.Private files")} · {t("Workspace.Public folder only")} · 8 MiB · 256
-      </legend>
-      <details>
-        <summary>HTML · CSS · JavaScript</summary>
+      <legend className="sr-only">{t("Workspace.Files")}</legend>
+      <div className={styles.row}>
+        <h2>{t("Workspace.Files")}</h2>
+        <Button variant="ghost" size="sm" aria-expanded={manual} onClick={() => showManual(!manual)}>
+          <BookOpen />
+          HTML · CSS · JS
+        </Button>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => {
+            const next = { ...files };
+            for (const [name, content] of Object.entries(templates))
+              next["_site/" + name] ??= { content, binary: false };
+            change(next, "_site/index.html");
+            setPath("_site/index.html");
+          }}
+        >
+          <PanelsTopLeft />
+          {t("Workspace.Add templates")}
+        </Button>
+      </div>
+      {manual && (
         <pre dir="ltr">
           {Object.entries(templates)
             .map(([name, code]) => "_site/" + name + "\n" + code)
@@ -220,94 +259,110 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
             '\n\n{{ asset "images/photo.png" }}\n{{ profile.picture }} · {{ story.date }} · {{ story.image }} · {{ page.summary }}'
           }
         </pre>
-      </details>
-      <div className={styles.row}>
-        <Input
-          dir="ltr"
-          aria-label={t("Workspace.Path")}
-          placeholder={t("Workspace.Path")}
-          value={path}
-          onChange={(event) => setPath(event.target.value)}
-        />
-        <Button variant="outline" onClick={() => create(false)}>
-          + {t("Workspace.File")}
-        </Button>
-        <Button variant="outline" onClick={() => create(true)}>
-          + {t("Workspace.Folder")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => {
-            const next = { ...files };
-            for (const [name, content] of Object.entries(templates))
-              next["_site/" + name] ??= { content, binary: false };
-            change(next, "_site/index.html");
-          }}
-        >
-          {t("Workspace.Add templates")}
-        </Button>
-      </div>
-      <label>
-        {t("Workspace.Upload")} → <bdi>{path.slice(0, path.lastIndexOf("/") + 1) || "/"}</bdi>
-        <Input
-          type="file"
-          multiple
-          onChange={(event) => {
-            void upload(Array.from(event.target.files ?? []));
-            event.target.value = "";
-          }}
-        />
-      </label>
-      <div className={styles.grid}>
-        <div className={styles.list}>
-          {Array.from(paths)
-            .sort()
-            .map((name) => (
-              <button
-                key={name}
-                type="button"
-                dir="ltr"
-                aria-pressed={active === name}
-                onClick={() => {
-                  select(name);
-                  setPath(name);
-                }}
-              >
-                {name}
-              </button>
-            ))}
+      )}
+      <div className={styles.workbench}>
+        <div className={styles.toolbar}>
+          <Input
+            dir="ltr"
+            aria-label={t("Workspace.Path")}
+            placeholder={t("Workspace.Path")}
+            value={path}
+            onChange={(event) => setPath(event.target.value)}
+          />
+          <Button variant="ghost" size="sm" onClick={() => create(false)}>
+            <FilePlus2 />
+            {t("Workspace.File")}
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => create(true)}>
+            <FolderPlus />
+            {t("Workspace.Folder")}
+          </Button>
+          <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
+            <Upload />
+            {t("Workspace.Upload")}
+          </Button>
+          <input
+            hidden
+            ref={picker}
+            type="file"
+            multiple
+            aria-label={t("Workspace.Upload")}
+            onChange={(event) => {
+              void upload(Array.from(event.target.files ?? []));
+              event.target.value = "";
+            }}
+          />
         </div>
-        {entry !== undefined && (
-          <div className={styles.space}>
-            <div className={styles.row}>
-              <bdi>{active}</bdi>
-              {!active.endsWith("/") && (
-                <a
-                  download={active.split("/").pop()}
-                  href={
-                    entry.binary
-                      ? "data:application/octet-stream;base64," + entry.content
-                      : "data:application/octet-stream," + encodeURIComponent(entry.content)
-                  }
-                >
-                  {t("Workspace.Download")}
-                </a>
-              )}
-              <Button
-                variant="outline"
-                disabled={
-                  active.endsWith("/") && Object.keys(files).some((name) => name !== active && name.startsWith(active))
-                }
-                onClick={() => {
-                  const next = { ...files };
-                  delete next[active];
-                  change(next, "");
-                }}
-              >
-                {t("Common.Delete")}
-              </Button>
+        <div className={styles.grid}>
+          <div className={styles.list}>
+            <div className={styles.caption}>
+              <LockKeyhole size={14} />
+              {t("Workspace.Private files")}
             </div>
-            {!entry.binary && !active.endsWith("/") && (
+            {Array.from(paths)
+              .sort()
+              .map((name) => {
+                const parts = name.split("/").filter(Boolean);
+                const Icon = name.endsWith("/") ? Folder : /\.(js|html|css)$/.test(name) ? FileCode2 : FileText;
+                return (
+                  <button
+                    key={name}
+                    type="button"
+                    title={name}
+                    aria-label={name}
+                    dir="ltr"
+                    aria-pressed={active === name}
+                    style={{ paddingLeft: 12 + Math.min(parts.length - 1, 6) * 14 }}
+                    onClick={() => {
+                      select(name);
+                      setPath(name);
+                    }}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{parts.at(-1)}</span>
+                  </button>
+                );
+              })}
+          </div>
+          <div className={styles.editor}>
+            {entry !== undefined && (
+              <div className={styles.bar}>
+                <bdi title={active}>{active}</bdi>
+                {!active.endsWith("/") && (
+                  <a
+                    aria-label={t("Workspace.Download")}
+                    title={t("Workspace.Download")}
+                    download={active.split("/").pop()}
+                    href={
+                      entry.binary
+                        ? "data:application/octet-stream;base64," + entry.content
+                        : "data:application/octet-stream," + encodeURIComponent(entry.content)
+                    }
+                  >
+                    <Download size={16} />
+                  </a>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  title={t("Common.Delete")}
+                  aria-label={t("Common.Delete")}
+                  disabled={
+                    active.endsWith("/") &&
+                    Object.keys(files).some((name) => name !== active && name.startsWith(active))
+                  }
+                  onClick={() => {
+                    const next = { ...files };
+                    delete next[active];
+                    change(next, "");
+                    setPath("");
+                  }}
+                >
+                  <Trash2 />
+                </Button>
+              </div>
+            )}
+            {entry !== undefined && !entry.binary && !active.endsWith("/") ? (
               <Textarea
                 dir="ltr"
                 className={styles.code}
@@ -318,12 +373,31 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
                   change({ ...files, [active]: { binary: false, content: event.target.value } }, active)
                 }
               />
+            ) : (
+              <div className={styles.empty}>
+                <Files size={32} strokeWidth={1.4} />
+                <bdi>{active || "/"}</bdi>
+                <Button variant="outline" size="sm" onClick={() => picker.current?.click()}>
+                  <Upload />
+                  {t("Workspace.Upload")}
+                </Button>
+              </div>
             )}
           </div>
-        )}
+        </div>
+        <div className={styles.bottom}>
+          <span>
+            {t("Workspace.Upload")} → <bdi>{path.slice(0, path.lastIndexOf("/") + 1) || "/"}</bdi>
+          </span>
+          <span>
+            {Object.keys(files).length}/256 · {(new Blob([JSON.stringify(files)]).size / 1048576).toFixed(2)} / 8 MiB
+          </span>
+        </div>
       </div>
       <div className={styles.row}>
-        <Button onClick={() => void save("save")}>{t("Common.Save")}</Button>
+        <span className={styles.feedback} role="status">
+          {busy ? t("Common.Loading") : status}
+        </span>
         {snapshot !== saved && (
           <Button
             variant="outline"
@@ -341,37 +415,55 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
             {t("Common.Cancel")}
           </Button>
         )}
-        {domains.length === 0 ? (
-          <p>{t("Workspace.No verified domain")}</p>
-        ) : (
-          <>
-            <select aria-label={t("Workspace.Publish")} value={domain} onChange={(event) => choose(event.target.value)}>
-              {domains.map((item) => (
-                <option key={item}>{item}</option>
-              ))}
-            </select>
-            <Button disabled={!hasSite} variant="outline" onClick={() => void save("publish")}>
-              {t("Workspace.Publish")}
-            </Button>
-            {snapshot.domains[domain] && (
-              <Button variant="outline" onClick={() => void save("unpublish")}>
-                {t("Workspace.Unpublish")}
-              </Button>
-            )}
-          </>
-        )}
-        <Input
-          dir="ltr"
-          aria-label={t("Workspace.Preview")}
-          placeholder="/ · /stories/slug · /slug"
-          value={route}
-          onChange={(event) => setRoute(event.target.value)}
-        />
-        <Button variant="outline" onClick={() => void show()}>
-          {t("Workspace.Preview")}
+        <Button disabled={snapshot === saved} onClick={() => void save("save")}>
+          <Save />
+          {t("Common.Save")}
         </Button>
       </div>
-      <span role="status">{busy ? t("Common.Loading") : status}</span>
+      <section className={styles.publish}>
+        <div className={styles.row}>
+          <Globe size={18} />
+          {domains.length === 0 ? (
+            <p>{t("Workspace.No verified domain")}</p>
+          ) : (
+            <>
+              <select
+                dir="ltr"
+                aria-label={t("Workspace.Publish")}
+                value={domain}
+                onChange={(event) => choose(event.target.value)}
+              >
+                {domains.map((item) => (
+                  <option key={item}>{item}</option>
+                ))}
+              </select>
+              <Button disabled={!hasSite} variant="outline" onClick={() => void save("publish")}>
+                <CloudUpload />
+                {t("Workspace.Publish")}
+              </Button>
+              {snapshot.domains[domain] && (
+                <Button variant="outline" onClick={() => void save("unpublish")}>
+                  {t("Workspace.Unpublish")}
+                </Button>
+              )}
+            </>
+          )}
+        </div>
+        <p>{t("Workspace.Public folder only")}</p>
+        <div className={styles.row}>
+          <Input
+            dir="ltr"
+            aria-label={t("Workspace.Preview")}
+            placeholder="/ · /stories/slug · /slug"
+            value={route}
+            onChange={(event) => setRoute(event.target.value)}
+          />
+          <Button variant="outline" onClick={() => void show()}>
+            <Eye />
+            {t("Workspace.Preview")}
+          </Button>
+        </div>
+      </section>
       {preview !== "" && (
         <iframe title={t("Workspace.Preview")} sandbox="allow-scripts" referrerPolicy="no-referrer" srcDoc={preview} />
       )}
