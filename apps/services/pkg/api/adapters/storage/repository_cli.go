@@ -45,3 +45,24 @@ func (r *Repository) RedeemCLI(
 
 	return count == 1, nil
 }
+
+func (r *Repository) RejectCLI(ctx context.Context, code, session string) (bool, error) {
+	count, err := r.queries.RejectCLILogin(
+		ctx,
+		RejectCLILoginParams{CodeHash: code, WebSession: session},
+	)
+	if err != nil {
+		return false, fmt.Errorf("reject CLI login: %w", err)
+	}
+
+	return count == 1, nil
+}
+
+func (r *Repository) ActiveCLI(ctx context.Context, device string) (bool, error) {
+	active, err := r.queries.ActiveCLILogin(ctx, ActiveCLILoginParams{DeviceHash: device})
+	if err != nil {
+		return false, fmt.Errorf("check CLI login: %w", err)
+	}
+
+	return active, nil
+}

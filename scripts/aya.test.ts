@@ -49,3 +49,32 @@ test("CLI routes named and generic commands through the same tools and keeps tok
   await assert.rejects(run("api", "GET", "//other.example/path"), /relative AYA API path/);
   assert.deepEqual(calls, ["site_create", "site_create", "file_read", "file_edit"]);
 });
+
+test("login prints only the comparison code and handles rejection", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "aya-login-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const server = createServer(async (req, res) => {
+    if (req.url === "/en/auth/cli/start")
+      return res.end(JSON.stringify({ data: { code: "1234ABCD5678", device: "secret-device" } }));
+    assert.equal(req.url, "/en/auth/cli/token");
+    assert.equal(JSON.parse(await text(req)).device, "secret-device");
+    res.writeHead(410).end();
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address !== null && typeof address === "object");
+  const api = "http://127.0.0.1:" + address.port;
+  await assert.rejects(
+    promisify(execFile)(process.execPath, ["scripts/aya.ts", "login", "--no-open"], {
+      env: { ...process.env, AYA_CONFIG_DIR: root, AYA_API_URL: api, AYA_WEB_URL: api, AYA_LOCALE: "en" },
+    }),
+    (error: Error & { stdout: string }) => {
+      assert.match(error.message, /rejected or expired/);
+      assert.ok(error.stdout.includes(api + "/en/auth/cli#code=1234-ABCD-5678"));
+      assert.doesNotMatch(error.stdout, /secret-device/);
+      return true;
+    },
+  );
+  await assert.rejects(readFile(join(root, "session.json")), /ENOENT/);
+});

@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "AYA CLI verbinden",
+    "Connect": "An der Kommandozeile anmelden",
     "Connected": "Terminal verbunden",
     "Code": "Terminalcode",
-    "Warning": "Dieses Terminal erhält vollen Kontozugriff. Gib nur einen Code für deine eigene Anmeldung ein. Verwende nie zugeschickte Codes.",
+    "Warning": "Dieses Terminal erhält vollen Zugriff auf dein Konto.",
     "Approve": "Vollzugriff erlauben",
     "Approved": "Bestätigt. Kehre zum Terminal zurück.",
-    "Invalid": "Ungültiger, verwendeter oder abgelaufener Code. Prüfe deine Anmeldung und versuche es erneut."
+    "Invalid": "Ungültiger, verwendeter oder abgelaufener Code. Prüfe deine Anmeldung und versuche es erneut.",
+    "Headline": "AYA im Terminal",
+    "Description": "Verwalte dein Profil, deine Beiträge und deine Website über die Kommandozeile.",
+    "Compare": "Vergleiche den Code mit deinem Terminal. Bestätige nur selbst gestartete Anmeldungen.",
+    "Account": "Konto",
+    "Server": "AYA-Server",
+    "Reject": "Das war ich nicht",
+    "Denied": "Anmeldung abgelehnt",
+    "Cancelled": "Das Terminal hat keinen Zugriff erhalten. Du kannst diesen Tab schließen."
   },
   "Workspace": {
     "Files": "Dateien",

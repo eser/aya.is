@@ -10,6 +10,10 @@ import (
 )
 
 type Querier interface {
+	//ActiveCLILogin
+	//
+	//  SELECT EXISTS(SELECT 1 FROM cli_login WHERE device_hash = $1 AND expires_at > now()) AS active
+	ActiveCLILogin(ctx context.Context, arg ActiveCLILoginParams) (bool, error)
 	// ============================================================
 	// Participants
 	// ============================================================
@@ -4315,6 +4319,13 @@ type Querier interface {
 	//  SELECT $1::char(26), 'active', '', '', logged_in_user_id, now(), now(), 'AYA CLI',
 	//   $2::timestamptz, 'cli' FROM grant_row JOIN "session" ON "session".id=grant_row.approved_by
 	RedeemCLILogin(ctx context.Context, arg RedeemCLILoginParams) (int64, error)
+	//RejectCLILogin
+	//
+	//  DELETE FROM cli_login l USING "session" s
+	//  WHERE l.code_hash = $1 AND l.expires_at > now() AND l.approved_by IS NULL
+	//    AND s.id = $2::char(26) AND s.logged_in_user_id IS NOT NULL AND s.status = 'active'
+	//    AND s.oauth_provider IS DISTINCT FROM 'cli' AND (s.expires_at IS NULL OR s.expires_at > now())
+	RejectCLILogin(ctx context.Context, arg RejectCLILoginParams) (int64, error)
 	//RejectPendingAward
 	//
 	//  UPDATE "profile_point_pending_award"

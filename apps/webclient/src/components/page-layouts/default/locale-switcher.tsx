@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 
-export function LocaleSwitcher() {
+export function LocaleSwitcher(props: { hash?: string }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
@@ -32,7 +32,7 @@ export function LocaleSwitcher() {
     // Navigate to the new localized URL.
     // i18n language sync is handled by LocaleSynchronizer in __root.tsx
     // when the URL pathname changes.
-    navigate({ to: newPath });
+    navigate({ to: newPath, hash: props.hash });
   };
 
   return (

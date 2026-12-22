@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "AYA CLI bağlantısı",
+    "Connect": "Komut satırında oturum aç",
     "Connected": "Terminal bağlandı",
     "Code": "Terminal kodu",
-    "Warning": "Bu terminal hesabındaki tüm işlemleri yapabilecek. Yalnızca kendi terminalinde gördüğün kodu gir.",
+    "Warning": "Bu terminal, hesabındaki tüm işlemleri senin adına yapabilecek.",
     "Approve": "Tam erişime izin ver",
     "Approved": "Bu sekmeyi kapatıp terminalden devam edebilirsin.",
-    "Invalid": "Kod geçersiz, kullanılmış veya süresi dolmuş. Oturumunu kontrol edip tekrar dene."
+    "Invalid": "Kod geçersiz, kullanılmış veya süresi dolmuş. Oturumunu kontrol edip tekrar dene.",
+    "Headline": "AYA terminalinde",
+    "Description": "Profilini, yazılarını ve siteni komut satırından yönet.",
+    "Compare": "Kodu terminalindeki kodla karşılaştır. Yalnızca kendi başlattığın giriş isteğini onayla.",
+    "Account": "Hesap",
+    "Server": "AYA sunucusu",
+    "Reject": "Bu ben değilim",
+    "Denied": "Giriş reddedildi",
+    "Cancelled": "Terminale erişim verilmedi. Bu sekmeyi kapatabilirsin."
   },
   "Workspace": {
     "Files": "Dosyalar",

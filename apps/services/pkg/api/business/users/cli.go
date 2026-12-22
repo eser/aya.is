@@ -83,3 +83,26 @@ func (s *Service) RedeemCLI(
 
 	return ok, nil
 }
+
+func (s *Service) RejectCLI(ctx context.Context, code, session string) (bool, error) {
+	normalized := strings.ToUpper(strings.ReplaceAll(strings.TrimSpace(code), "-", ""))
+	if len(normalized) != hex.EncodedLen(codeBytes) {
+		return false, nil
+	}
+
+	ok, err := s.repo.RejectCLI(ctx, digest(normalized), session)
+	if err != nil {
+		return false, fmt.Errorf("reject CLI: %w", err)
+	}
+
+	return ok, nil
+}
+
+func (s *Service) ActiveCLI(ctx context.Context, device string) (bool, error) {
+	active, err := s.repo.ActiveCLI(ctx, digest(device))
+	if err != nil {
+		return false, fmt.Errorf("check CLI pairing: %w", err)
+	}
+
+	return active, nil
+}

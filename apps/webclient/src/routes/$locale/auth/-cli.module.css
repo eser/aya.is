@@ -1,94 +1,111 @@
 @reference "@/theme.css";
-
 .stage {
-  @apply grid place-items-center px-5 py-12;
-  min-height: 95svh;
+  @apply grid min-h-svh bg-muted/60 text-foreground;
+  grid-template-rows: auto 1fr auto;
+}
+.brand {
+  @apply flex flex-col justify-between gap-6 p-6 text-white;
+  background: #103c34;
+}
+.brand a {
+  @apply inline-flex w-fit items-center gap-3 text-2xl font-bold text-white no-underline;
+}
+.brand svg:first-child {
+  color: #a4eead;
+}
+.brand > svg,
+.brand > div {
+  @apply hidden;
+}
+.brand p {
+  @apply mb-4 max-w-lg font-serif text-5xl leading-tight;
+  font-size: clamp(2.6rem, 4.4vw, 5rem);
+  text-wrap: balance;
+}
+.brand span {
+  @apply block max-w-md text-lg leading-relaxed;
+  color: #d5ecdf;
+}
+.content {
+  @apply grid min-w-0 place-items-center px-4 py-8;
 }
 .panel {
-  @apply w-full max-w-[26rem] text-center;
+  @apply w-full min-w-0 max-w-md rounded-3xl border bg-card p-6 shadow-sm sm:p-9;
 }
-.pair {
-  @apply relative isolate mb-6 flex items-center justify-center gap-1 text-muted-foreground;
-}
-.pair::before {
-  content: "";
-  @apply pointer-events-none absolute -z-10;
-  width: min(100%, 23rem);
-  height: 10rem;
-  background: radial-gradient(circle, currentColor 0.75px, transparent 1px) center / 12px 12px;
-  mask-image: radial-gradient(ellipse, black, transparent 72%);
-  opacity: 0.38;
-}
-.pair > span:not(.dots) {
-  @apply grid size-16 place-items-center rounded-2xl border bg-card text-foreground shadow-sm;
-  box-shadow:
-    inset 0 1px 0 #ffffff14,
-    0 5px 18px #0001;
-}
-.pair i {
-  @apply w-6 border-t border-dashed border-muted-foreground/50;
-}
-.dots {
-  @apply text-sm tracking-[0.15em];
-}
-.pair[data-done="true"] > svg {
-  @apply text-emerald-600 dark:text-emerald-400;
+.label {
+  @apply flex items-center gap-2 text-sm font-bold tracking-wide text-foreground;
 }
 .panel h1 {
-  @apply mb-3 font-serif text-3xl font-normal tracking-tight;
-}
-.identity {
-  @apply flex flex-wrap items-center justify-center gap-2 text-sm;
-}
-.identity span {
-  @apply grid size-6 place-items-center overflow-hidden rounded-full bg-muted text-xs;
-}
-.identity img {
-  @apply size-full object-cover;
-}
-.identity bdi {
-  @apply text-muted-foreground;
-}
-.panel form {
-  @apply mt-8 border-t pt-6 text-start;
+  @apply mt-4 mb-6 font-serif text-3xl leading-tight tracking-tight;
+  text-wrap: balance;
 }
 .panel label {
-  @apply mb-2 flex items-center justify-between text-sm font-semibold;
-}
-.panel code {
-  @apply font-mono text-xs font-normal text-muted-foreground;
+  @apply block text-sm font-semibold;
 }
 .panel .code {
-  @apply h-14 rounded-lg bg-card text-center font-mono font-medium shadow-none;
-  font-size: clamp(1rem, 4.7vw, 1.35rem);
-  letter-spacing: 0.22em;
-  padding-inline-start: calc(0.75rem + 0.22em);
+  @apply my-4 block w-full font-mono font-medium tracking-wide;
+  font-size: clamp(1.05rem, 4.7vw, 1.75rem);
 }
-.code::placeholder {
-  @apply text-muted-foreground/60;
+.panel input.code {
+  @apply mt-2 h-14 text-center;
+}
+.panel p,
+.panel strong {
+  @apply block text-sm leading-relaxed text-muted-foreground;
+}
+.panel strong {
+  @apply mt-4 text-foreground;
+}
+.panel dl {
+  @apply my-5 text-sm;
+}
+.panel dl div {
+  @apply flex flex-wrap items-baseline justify-between gap-2 border-b py-3;
+}
+.panel dt {
+  @apply text-muted-foreground;
+}
+.panel dd {
+  @apply font-semibold wrap-anywhere;
+}
+.panel dd[dir] {
+  @apply font-mono font-normal;
 }
 .panel [role="alert"] {
-  @apply mt-2 text-sm text-destructive;
+  @apply mb-4 text-destructive;
 }
-.warning {
-  @apply my-5 flex items-start gap-3 text-sm leading-relaxed text-muted-foreground;
+.panel button {
+  @apply h-11 w-full text-sm font-semibold;
 }
-.warning svg {
-  @apply mt-0.5 shrink-0;
+.panel button + button {
+  @apply mt-2;
 }
-.actions {
-  @apply flex flex-wrap items-center justify-between gap-3;
+.footer {
+  @apply col-span-full flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-6 py-4 text-sm text-muted-foreground sm:px-12;
 }
-.actions a,
-.success a {
-  @apply inline-flex min-h-10 items-center gap-2 text-sm font-semibold text-muted-foreground no-underline hover:text-foreground;
+.footer a {
+  @apply no-underline hover:underline;
 }
-.actions button {
-  @apply h-10 gap-3 px-5;
+.footer > div {
+  @apply ms-auto flex items-center gap-2;
 }
-.success {
-  @apply mt-7 grid justify-items-center gap-3 border-t pt-6;
-}
-.success p {
-  @apply text-base text-muted-foreground;
+@media (min-width: 960px) {
+  .stage {
+    grid-template-columns: 52fr 48fr;
+    grid-template-rows: 1fr auto;
+  }
+  .brand {
+    padding: clamp(2.5rem, 5vw, 6rem);
+  }
+  .brand > div {
+    @apply block;
+  }
+  .brand > svg {
+    @apply block fill-none stroke-current opacity-40;
+    margin-inline: calc(-1 * clamp(2.5rem, 5vw, 6rem));
+    height: clamp(10rem, 34vh, 26rem);
+  }
+  .content {
+    @apply px-10;
+  }
 }

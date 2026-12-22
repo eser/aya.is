@@ -70,6 +70,7 @@ async function request(path: string, method: string, token?: string, body?: unkn
     redirect: "error",
     signal: AbortSignal.timeout(30000),
   });
+  if (response.status === 410 && path === authPath + "/token") throw new Error("aya: Login rejected or expired.");
   if (!response.ok) throw new Error("AYA returned HTTP " + response.status + " for " + url.pathname);
   const raw = await response.text();
   if (response.headers.get("content-type")?.includes("text/event-stream") === true) {
@@ -99,15 +100,17 @@ function openBrowser(url: string) {
 async function login(open: boolean) {
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const pair = (await request(authPath + "/start", "POST", undefined, {})).data;
-  const url = web + authPath;
+  if (!/^[0-9A-F]{12}$/.test(pair.code)) throw new Error("Invalid pairing code");
+  const code = pair.code.match(/.{4}/g).join("-");
+  const url = web + authPath + "#code=" + code;
   console.log(
-    "Full account access on " +
+    "Confirm full account access to " +
       api +
-      "\nOpen " +
+      " in your browser and check that it shows this code:\n\n    " +
+      code +
+      "\n\nIf no browser opened, open this address on any device:\n    " +
       url +
-      " and enter " +
-      pair.code.match(/.{4}/g).join("-") +
-      " within 10 minutes.",
+      "\n\nWaiting for confirmation (10 minutes)…",
   );
   if (open) openBrowser(url);
   const end = Date.now() + 600000;
@@ -211,6 +214,11 @@ async function main() {
   const saved = await session();
   if (command === "login") {
     if (saved !== null) throw new Error("Already signed in. Use aya logout first.");
+    if ((action !== undefined && action !== "--no-open") || arg !== undefined) throw new Error(usage);
+    process.once("SIGINT", () => {
+      console.error("\naya: Cancelled.");
+      process.exit(130);
+    });
     return login(action !== "--no-open");
   }
   if (command === "site" && action === "preview") {

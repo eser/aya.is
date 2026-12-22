@@ -70,4 +70,9 @@ func checkPairing(t *testing.T, repo *Repository, web string) {
 	expect(false)(repo.RedeemCLI(ctx, device, rand.Text(), expiry))
 	expect(true)(repo.BeginCLI(ctx, device, code, rand.Text()))
 	expect(false)(repo.ApproveCLI(ctx, code, terminal))
+	expect(true)(repo.ActiveCLI(ctx, device))
+	expect(false)(repo.RejectCLI(ctx, code, terminal))
+	expect(true)(repo.RejectCLI(ctx, code, web))
+	expect(false)(repo.ActiveCLI(ctx, device))
+	expect(false)(repo.ApproveCLI(ctx, code, web))
 }

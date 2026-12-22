@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "AYA CLI koppelen",
+    "Connect": "Aanmelden op de opdrachtregel",
     "Connected": "Terminal gekoppeld",
     "Code": "Terminalcode",
-    "Warning": "Deze terminal krijgt volledige toegang tot je account. Voer alleen een code in voor een aanmelding die je zelf hebt gestart. Gebruik nooit een toegestuurde code.",
+    "Warning": "Deze terminal krijgt volledige toegang tot je account.",
     "Approve": "Volledige toegang toestaan",
     "Approved": "Goedgekeurd. Ga terug naar de terminal.",
-    "Invalid": "Ongeldige, gebruikte of verlopen code. Controleer je sessie en probeer opnieuw."
+    "Invalid": "Ongeldige, gebruikte of verlopen code. Controleer je sessie en probeer opnieuw.",
+    "Headline": "AYA in je terminal",
+    "Description": "Beheer je profiel, artikelen en website vanaf de opdrachtregel.",
+    "Compare": "Vergelijk de code met die in je terminal. Bevestig alleen een aanmelding die je zelf hebt gestart.",
+    "Account": "Gebruikersaccount",
+    "Server": "AYA-server",
+    "Reject": "Dit was ik niet",
+    "Denied": "Aanmelding geweigerd",
+    "Cancelled": "De terminal heeft geen toegang gekregen. Je kunt dit tabblad sluiten."
   },
   "Workspace": {
     "Files": "Bestanden",

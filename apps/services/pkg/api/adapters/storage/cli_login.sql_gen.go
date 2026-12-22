@@ -10,6 +10,24 @@ import (
 	"time"
 )
 
+const activeCLILogin = `-- name: ActiveCLILogin :one
+SELECT EXISTS(SELECT 1 FROM cli_login WHERE device_hash = $1 AND expires_at > now()) AS active
+`
+
+type ActiveCLILoginParams struct {
+	DeviceHash string `db:"device_hash" json:"device_hash"`
+}
+
+// ActiveCLILogin
+//
+//	SELECT EXISTS(SELECT 1 FROM cli_login WHERE device_hash = $1 AND expires_at > now()) AS active
+func (q *Queries) ActiveCLILogin(ctx context.Context, arg ActiveCLILoginParams) (bool, error) {
+	row := q.db.QueryRowContext(ctx, activeCLILogin, arg.DeviceHash)
+	var active bool
+	err := row.Scan(&active)
+	return active, err
+}
+
 const approveCLILogin = `-- name: ApproveCLILogin :execrows
 UPDATE cli_login SET approved_by = s.id
 FROM "session" s
@@ -106,6 +124,32 @@ type RedeemCLILoginParams struct {
 //	 $2::timestamptz, 'cli' FROM grant_row JOIN "session" ON "session".id=grant_row.approved_by
 func (q *Queries) RedeemCLILogin(ctx context.Context, arg RedeemCLILoginParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, redeemCLILogin, arg.NewID, arg.Expiry, arg.DeviceHash)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const rejectCLILogin = `-- name: RejectCLILogin :execrows
+DELETE FROM cli_login l USING "session" s
+WHERE l.code_hash = $1 AND l.expires_at > now() AND l.approved_by IS NULL
+  AND s.id = $2::char(26) AND s.logged_in_user_id IS NOT NULL AND s.status = 'active'
+  AND s.oauth_provider IS DISTINCT FROM 'cli' AND (s.expires_at IS NULL OR s.expires_at > now())
+`
+
+type RejectCLILoginParams struct {
+	CodeHash   string `db:"code_hash" json:"code_hash"`
+	WebSession string `db:"web_session" json:"web_session"`
+}
+
+// RejectCLILogin
+//
+//	DELETE FROM cli_login l USING "session" s
+//	WHERE l.code_hash = $1 AND l.expires_at > now() AND l.approved_by IS NULL
+//	  AND s.id = $2::char(26) AND s.logged_in_user_id IS NOT NULL AND s.status = 'active'
+//	  AND s.oauth_provider IS DISTINCT FROM 'cli' AND (s.expires_at IS NULL OR s.expires_at > now())
+func (q *Queries) RejectCLILogin(ctx context.Context, arg RejectCLILoginParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, rejectCLILogin, arg.CodeHash, arg.WebSession)
 	if err != nil {
 		return 0, err
 	}

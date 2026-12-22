@@ -34,6 +34,8 @@ type Repository interface { //nolint:interfacebloat
 	CreateSession(ctx context.Context, session *Session) error
 	BeginCLI(ctx context.Context, device, code, address string) (bool, error)
 	ApproveCLI(ctx context.Context, code, session string) (bool, error)
+	RejectCLI(ctx context.Context, code, session string) (bool, error)
+	ActiveCLI(ctx context.Context, device string) (bool, error)
 	RedeemCLI(ctx context.Context, device, id string, expiry time.Time) (bool, error)
 	GetSessionByID(ctx context.Context, id string) (*Session, error)
 	UpdateSessionLoggedInAt(ctx context.Context, id string, loggedInAt time.Time) error

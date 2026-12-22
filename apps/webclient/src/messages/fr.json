@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "Connecter AYA CLI",
+    "Connect": "Connexion en ligne de commande",
     "Connected": "Terminal connecté",
     "Code": "Code du terminal",
-    "Warning": "Ce terminal aura un accès complet à votre compte. Saisissez uniquement un code issu de votre propre demande de connexion. Refusez les codes envoyés par des tiers.",
+    "Warning": "Ce terminal aura un accès complet à votre compte.",
     "Approve": "Autoriser tout accès",
     "Approved": "Accès autorisé. Revenez au terminal.",
-    "Invalid": "Code incorrect, utilisé ou expiré. Vérifiez votre session et réessayez."
+    "Invalid": "Code incorrect, utilisé ou expiré. Vérifiez votre session et réessayez.",
+    "Headline": "AYA dans votre terminal",
+    "Description": "Gérez votre profil, vos articles et votre site en ligne de commande.",
+    "Compare": "Comparez ce code à celui du terminal. Autorisez uniquement les connexions que vous avez lancées.",
+    "Account": "Compte",
+    "Server": "Serveur AYA",
+    "Reject": "Ce n’est pas moi",
+    "Denied": "Connexion refusée",
+    "Cancelled": "Le terminal n’a reçu aucun accès. Vous pouvez fermer cet onglet."
   },
   "Workspace": {
     "Files": "Fichiers",

@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "Collega AYA CLI",
+    "Connect": "Accedi dalla riga di comando",
     "Connected": "Terminale collegato",
     "Code": "Codice del terminale",
-    "Warning": "Questo terminale avrà pieno accesso al tuo account. Inserisci solo il codice di un accesso avviato da te. Non usare codici inviati da altri.",
+    "Warning": "Il terminale avrà pieno accesso al tuo account.",
     "Approve": "Consenti accesso completo",
     "Approved": "Approvato. Torna al terminale.",
-    "Invalid": "Codice non valido, usato o scaduto. Controlla la sessione e riprova."
+    "Invalid": "Codice non valido, usato o scaduto. Controlla la sessione e riprova.",
+    "Headline": "AYA nel tuo terminale",
+    "Description": "Gestisci profilo, articoli e sito dalla riga di comando.",
+    "Compare": "Confronta il codice con quello del terminale. Approva solo gli accessi che hai avviato.",
+    "Account": "Account utente",
+    "Server": "Server di AYA",
+    "Reject": "Non sono stato io",
+    "Denied": "Accesso negato",
+    "Cancelled": "Il terminale non è stato autorizzato. Puoi chiudere questa scheda."
   },
   "Workspace": {
     "Files": "File",

@@ -1,12 +1,20 @@
 {
   "CLI": {
-    "Connect": "Connect AYA CLI",
+    "Connect": "Sign in to the command line",
     "Connected": "Terminal connected",
     "Code": "Terminal code",
-    "Warning": "This terminal will have full access to your account. Only enter a code from a login you started yourself. Never use a code sent by someone else.",
+    "Warning": "This terminal will have full access to your account.",
     "Approve": "Allow full access",
     "Approved": "Approved. Return to your terminal.",
-    "Invalid": "Invalid, used or expired code. Check your login and try again."
+    "Invalid": "Invalid, used or expired code. Check your login and try again.",
+    "Headline": "AYA in your terminal",
+    "Description": "Manage your profile, stories and site from the command line.",
+    "Compare": "Check that this code matches your terminal. Only approve a login you started yourself.",
+    "Account": "Account",
+    "Server": "AYA server",
+    "Reject": "This wasn’t me",
+    "Denied": "Login denied",
+    "Cancelled": "The terminal was not granted access. You can close this tab."
   },
   "Workspace": {
     "Files": "Files",
