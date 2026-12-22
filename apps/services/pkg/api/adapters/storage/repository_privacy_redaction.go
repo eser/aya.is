@@ -150,6 +150,11 @@ func redactionSteps(
 			[]any{profileID},
 		},
 		{
+			"files",
+			`DELETE FROM file_space WHERE profile_id = $1`, modeAlways,
+			[]any{profileID},
+		},
+		{
 			"custom domains",
 			`DELETE FROM "profile_custom_domain" WHERE profile_id = $1`,
 			modeAlways,

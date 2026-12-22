@@ -4242,6 +4242,23 @@ type Querier interface {
 	//  WHERE id = $2
 	//    AND deleted_at IS NULL
 	MergeProfileMembershipProperties(ctx context.Context, arg MergeProfileMembershipPropertiesParams) (int64, error)
+	//ReadOwnedSpace
+	//
+	//  SELECT COALESCE(f.revision, 0)::int AS revision, COALESCE(f.draft, '{}')::text AS draft,
+	//    COALESCE((SELECT json_object_agg(d.domain, s.domain_id IS NOT NULL)
+	//      FROM profile_custom_domain d
+	//      LEFT JOIN profile_site s ON s.domain_id = d.id AND s.domain = d.domain AND s.profile_id = a.profile_id
+	//      WHERE d.profile_id = a.profile_id AND d.verification_status = 'verified'), '{}')::text AS domains
+	//  FROM owned_file_space a LEFT JOIN file_space f ON f.profile_id = a.profile_id
+	//  WHERE a.viewer = $1 AND a.slug = $2
+	ReadOwnedSpace(ctx context.Context, arg ReadOwnedSpaceParams) (*ReadOwnedSpaceRow, error)
+	//ReadPublishedSite
+	//
+	//  SELECT s.published FROM profile_site s JOIN profile_custom_domain d ON d.id = s.domain_id
+	//  JOIN profile p ON p.id = d.profile_id
+	//  WHERE s.domain = d.domain AND s.profile_id = p.id AND d.domain = $1
+	//    AND p.slug = $2 AND d.verification_status = 'verified' AND p.deleted_at IS NULL
+	ReadPublishedSite(ctx context.Context, arg ReadPublishedSiteParams) (string, error)
 	//RecordProfilePointTransaction
 	//
 	//  INSERT INTO "profile_point_transaction" (
@@ -5319,6 +5336,35 @@ type Querier interface {
 	//    content = EXCLUDED.content,
 	//    is_managed = EXCLUDED.is_managed
 	UpsertStoryTx(ctx context.Context, arg UpsertStoryTxParams) error
+	//WriteOwnedSpace
+	//
+	//  WITH target AS (
+	//    SELECT a.profile_id, d.id AS domain_id, d.domain FROM owned_file_space a
+	//    LEFT JOIN profile_custom_domain d ON d.profile_id = a.profile_id AND d.domain = $1::text
+	//      AND d.verification_status = 'verified'
+	//    WHERE a.viewer = $2 AND a.slug = $3
+	//      AND ($1::text = '' OR d.id IS NOT NULL)
+	//  ), saved AS (
+	//    INSERT INTO file_space (profile_id, revision, draft)
+	//    SELECT t.profile_id, $4::int + 1, $5::text
+	//    FROM target t LEFT JOIN file_space f ON f.profile_id = t.profile_id
+	//    WHERE COALESCE(f.revision, 0) = $4
+	//    ON CONFLICT (profile_id) DO UPDATE SET revision = excluded.revision, draft = excluded.draft
+	//    WHERE file_space.revision = $4
+	//    RETURNING profile_id, revision
+	//  ), released AS (
+	//    INSERT INTO profile_site (domain_id, profile_id, domain, published)
+	//    SELECT t.domain_id, t.profile_id, t.domain, $6::text
+	//    FROM target t JOIN saved ON saved.profile_id = t.profile_id
+	//    WHERE t.domain_id IS NOT NULL AND $6::text <> ''
+	//    ON CONFLICT (domain_id) DO UPDATE SET published = excluded.published, profile_id = excluded.profile_id,
+	//      domain = excluded.domain
+	//  ), removed AS (
+	//    DELETE FROM profile_site s USING target t, saved
+	//    WHERE saved.profile_id = t.profile_id AND s.domain_id = t.domain_id AND $6::text = ''
+	//  )
+	//  SELECT revision FROM saved
+	WriteOwnedSpace(ctx context.Context, arg WriteOwnedSpaceParams) (int32, error)
 }
 
 var _ Querier = (*Queries)(nil)

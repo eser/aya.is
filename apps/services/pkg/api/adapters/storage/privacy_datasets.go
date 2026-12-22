@@ -87,6 +87,8 @@ var privacyDatasets = []privacyDataset{ //nolint:gochecknoglobals
 		"profile_resources",
 		docQuery(`"profile_resource"`, `x.profile_id = $2 OR x.added_by_profile_id = $2`),
 	},
+	{"files", docQuery(`"file_space"`, `x.profile_id = $2`)},
+	{"published_sites", docQuery(`"profile_site"`, `x.profile_id = $2`)},
 	{"profile_custom_domains", docQuery(`"profile_custom_domain"`, `x.profile_id = $2`)},
 	{"profile_teams", docQuery(`"profile_team"`, `x.profile_id = $2`)},
 	{"profile_application_forms", docQuery(`"profile_application_form"`, `x.profile_id = $2`)},

@@ -155,6 +155,12 @@ type ExternalCode struct {
 	ConsumedAt     sql.NullTime          `db:"consumed_at" json:"consumed_at"`
 }
 
+type FileSpace struct {
+	ProfileID string `db:"profile_id" json:"profile_id"`
+	Revision  int32  `db:"revision" json:"revision"`
+	Draft     string `db:"draft" json:"draft"`
+}
+
 type MailboxConversation struct {
 	ID                 string         `db:"id" json:"id"`
 	Kind               string         `db:"kind" json:"kind"`
@@ -200,6 +206,12 @@ type MailboxReaction struct {
 	ProfileID  string    `db:"profile_id" json:"profile_id"`
 	Emoji      string    `db:"emoji" json:"emoji"`
 	CreatedAt  time.Time `db:"created_at" json:"created_at"`
+}
+
+type OwnedFileSpace struct {
+	Viewer    string `db:"viewer" json:"viewer"`
+	ProfileID string `db:"profile_id" json:"profile_id"`
+	Slug      string `db:"slug" json:"slug"`
 }
 
 type Profile struct {
@@ -481,6 +493,13 @@ type ProfileResourceTeam struct {
 	ProfileTeamID     string       `db:"profile_team_id" json:"profile_team_id"`
 	CreatedAt         time.Time    `db:"created_at" json:"created_at"`
 	DeletedAt         sql.NullTime `db:"deleted_at" json:"deleted_at"`
+}
+
+type ProfileSite struct {
+	DomainID  string `db:"domain_id" json:"domain_id"`
+	ProfileID string `db:"profile_id" json:"profile_id"`
+	Domain    string `db:"domain" json:"domain"`
+	Published string `db:"published" json:"published"`
 }
 
 type ProfileTeam struct {
