@@ -176,7 +176,8 @@ export function AuthProvider(props: AuthProviderProps) {
     // Build the callback URL using URL API to avoid double-encoding
     const origin = publicBrowser() ? new URL(siteConfig.host).origin : globalThis.location.origin;
     const callbackUrlObj = new URL(`${origin}/auth/callback`);
-    callbackUrlObj.searchParams.set("redirect", publicBrowser() ? `/${locale}` : (redirectUri ?? `/${locale}`));
+    // Profile membership links already include the locale and profile slug on the main site.
+    callbackUrlObj.searchParams.set("redirect", redirectUri ?? `/${locale}`);
 
     const loginUrlObj = new URL(`${backendUri}/${locale}/auth/${provider}/login`);
     loginUrlObj.searchParams.set("redirect_uri", callbackUrlObj.toString());
