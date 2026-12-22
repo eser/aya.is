@@ -40,6 +40,28 @@ describe("custom website", () => {
     expect(policy).toMatch(/script-src 'sha256-/);
     expect(policy).toContain("default-src 'none'");
   });
+  it("includes all public cards without exposing bodies or evaluating titles as markup", async () => {
+    const stories = Array.from({ length: 51 }, (_, i) => ({
+      ...story,
+      slug: "post-" + i,
+      title: '<em>"{{ theme-menu }}"</em>',
+      locale_code: "tr  ",
+      properties: { privateField: "omitted" },
+    }));
+    const { html } = await renderWebsite(
+      { "index.html": text("{{ story-list }}") },
+      { ...data, stories },
+      (withStories) => {
+        expect(withStories).toBe(true);
+        return Promise.resolve({ js: "cards()", css: "" });
+      },
+    );
+    expect(html).toContain('href="/tr/stories/post-50"');
+    expect(html).toContain("&quot;locale_code&quot;:&quot;tr&quot;");
+    expect(html).toContain("&lt;em&gt;");
+    expect(html).not.toMatch(/<em>|bad\(\)|privateField|data-aya-menu/);
+  });
+
   it("only loads AYA controls for explicit menu tokens and hashes them with the author script", async () => {
     let builds = 0;
     const load = () => {

@@ -163,8 +163,8 @@ async function preview(token: string, profile: string, route: string) {
   const workspace = await request("/" + locale + "/files?slug=" + encodeURIComponent(profile), "GET", token);
   const data = await siteData(api + "/" + locale, locale, profile, parts);
   if (data === null) throw new Error("Public content unavailable");
-  const result = await renderWebsite(publishedFiles(workspace.data.files), data, async () =>
-    (await import("../apps/webclient/site-controls.ts")).buildSiteControls(),
+  const result = await renderWebsite(publishedFiles(workspace.data.files), data, async (stories) =>
+    (await import("../apps/webclient/site-controls.ts")).buildSiteControls(stories),
   );
   const path = "/" + randomUUID();
   const server = createServer((req, res) => {

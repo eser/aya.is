@@ -12,16 +12,8 @@ import {
   PaginationPrevious,
 } from "@/components/ui/pagination";
 import { Story } from "@/components/userland/story";
-import { formatMonthYear, parseDateFromSlug } from "@/lib/date";
+import { groupStoryPage, ITEMS_PER_PAGE } from "@/lib/story-page";
 import type { StoryEx } from "@/modules/backend/types";
-
-const ITEMS_PER_PAGE = 12;
-
-type GroupedStories = {
-  monthYear: string;
-  date: Date;
-  stories: StoryEx[];
-};
 
 type StoriesPageClientProps = {
   initialStories: StoryEx[] | null;
@@ -39,81 +31,17 @@ export function StoriesPageClient(props: StoriesPageClientProps) {
   const searchParams = useSearch({ strict: false }) as { offset?: number };
   const currentOffset = searchParams.offset ?? 0;
 
-  const groupedStories = React.useMemo(() => {
-    if (props.initialStories === null) return [];
-
-    const storiesWithDates = props.initialStories.map((story) => {
-      const slugDate = parseDateFromSlug(story.slug);
-      if (slugDate !== null) {
-        return { story, date: slugDate };
-      }
-
-      // Fall back to published_at or created_at
-      const fallback = story.published_at ?? story.created_at;
-      const parsed = new Date(fallback);
-      const fallbackDate = Number.isNaN(parsed.getTime()) || parsed.getFullYear() < 1900 ? new Date() : parsed;
-
-      return { story, date: fallbackDate };
-    });
-
-    storiesWithDates.sort((a, b) => b.date.getTime() - a.date.getTime());
-
-    const groups = new Map<string, GroupedStories>();
-
-    storiesWithDates.forEach(({ story, date }) => {
-      const monthYear = formatMonthYear(date, locale);
-
-      if (!groups.has(monthYear)) {
-        groups.set(monthYear, {
-          monthYear,
-          date,
-          stories: [],
-        });
-      }
-
-      groups.get(monthYear)!.stories.push(story);
-    });
-
-    return Array.from(groups.values()).sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [props.initialStories, locale]);
+  const currentPageGrouped = React.useMemo(
+    () => groupStoryPage(props.initialStories ?? [], locale, currentOffset),
+    [props.initialStories, locale, currentOffset],
+  );
 
   const totalStories = props.initialStories !== null ? props.initialStories.length : 0;
   const totalPages = Math.ceil(totalStories / ITEMS_PER_PAGE);
   const currentPage = Math.floor(currentOffset / ITEMS_PER_PAGE) + 1;
-  const endIndex = currentOffset + ITEMS_PER_PAGE;
-
-  const allStoriesFlat = groupedStories.flatMap((group) =>
-    group.stories.map((story) => ({
-      ...story,
-      groupMonthYear: group.monthYear,
-      groupDate: group.date,
-    })),
-  );
-  const currentPageStories = allStoriesFlat.slice(currentOffset, endIndex);
-
-  const currentPageGrouped = React.useMemo(() => {
-    const groups = new Map<string, GroupedStories>();
-
-    currentPageStories.forEach((story) => {
-      const monthYear = story.groupMonthYear;
-
-      if (!groups.has(monthYear)) {
-        groups.set(monthYear, {
-          monthYear,
-          date: story.groupDate,
-          stories: [],
-        });
-      }
-
-      groups.get(monthYear)!.stories.push(story);
-    });
-
-    return Array.from(groups.values()).sort((a, b) => b.date.getTime() - a.date.getTime());
-  }, [currentPageStories]);
-
   const handleOffsetChange = (newOffset: number) => {
     const search = newOffset === 0 ? {} : { offset: newOffset };
-    navigate({ to: props.basePath, search });
+    void navigate({ to: props.basePath, search });
   };
 
   if (props.initialStories === null || props.initialStories.length === 0) {
@@ -125,7 +53,7 @@ export function StoriesPageClient(props: StoriesPageClientProps) {
       {currentPageGrouped.map((group) => (
         <div key={group.monthYear} className="mb-8">
           <h2 className="text-lg font-semibold text-muted-foreground mb-4 pb-2 border-b border-border">
-            {formatMonthYear(group.date, locale)}
+            {group.monthYear}
           </h2>
           <div>
             {group.stories.map((story) => (

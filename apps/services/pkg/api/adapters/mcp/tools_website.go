@@ -30,6 +30,9 @@ partials/footer.html and partials/story-card.html independently. Missing templat
 Example: <h1>{{ profile.title }}</h1>{% for story in stories %}{{ story-card }}{% endfor %}
 Public AYA data is escaped text. Fields: locale, title, profile.title/slug/description/picture,
 story.title/slug/summary/content/url/date/image, page.title/slug/summary/content.
+Use {{ story-list }} for AYA's full public profile feed with monthly groups, language badges,
+thumbnails and 12 stories per page. Add <input type="search" data-aya-story-search> to filter it.
+The custom {% for story in stories %} loop is limited to 50 entries.
 Menus: {{ language-menu }} and {{ theme-menu }} use AYA Base UI. Limit languages with a parent
 <span data-locales="tr en">. Use html[data-theme="light"] and html[data-theme="dark"] in CSS,
 and prefers-color-scheme for system. Published sites remember the theme in a host-only cookie.

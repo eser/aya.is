@@ -10,6 +10,39 @@ export type SiteData = {
   story?: StoryEx;
   page?: ProfilePage;
 };
+// Keep article bodies, arbitrary properties and other profile fields out of the list payload.
+export function storyListItem(story: StoryEx) {
+  const author = story.author_profile;
+  const props = story.properties;
+  return {
+    slug: story.slug,
+    title: story.title,
+    summary: story.summary,
+    story_picture_uri: story.story_picture_uri,
+    locale_code: story.locale_code?.trim(),
+    kind: story.kind,
+    published_at: story.published_at,
+    created_at: story.created_at,
+    author_profile:
+      author === null || author === undefined
+        ? null
+        : {
+            slug: author.slug,
+            title: author.title,
+            profile_picture_uri: author.profile_picture_uri,
+          },
+    properties:
+      story.kind !== "activity"
+        ? null
+        : {
+            activity_kind: props?.activity_kind,
+            date_mode: props?.date_mode,
+            activity_time_start: props?.activity_time_start,
+            activity_time_end: props?.activity_time_end,
+          },
+  };
+}
+
 export const templates: Record<string, string> = {
   "index.html": "<main>{% for story in stories %}{{ story-card }}{% endfor %}</main>",
   "story.html":
@@ -63,10 +96,11 @@ export function publishedFiles(tree: FileTree): FileTree {
 export async function renderWebsite(
   files: FileTree,
   data: SiteData,
-  loadControls: () => Promise<{ js: string; css: string }> = async () =>
-    (await import("virtual:aya-site-controls")).default,
+  loadControls: (stories: boolean) => Promise<{ js: string; css: string }> = async (stories) =>
+    stories ? (await import("virtual:aya-site-stories")).default : (await import("virtual:aya-site-controls")).default,
 ) {
   let needsControls = false;
+  let list: string | undefined;
   const read = (name: string) => (files[name]?.binary === false ? files[name].content : (templates[name] ?? ""));
   const name = data.story !== undefined ? "story.html" : data.page !== undefined ? "page.html" : "index.html";
   const full = /^\s*(?:<!doctype\s+html|<html\b)/i.test(read(name));
@@ -97,6 +131,25 @@ export async function renderWebsite(
         tokens.lastIndex = end.lastIndex;
       } else if (key === "header" || key === "footer" || key === "story-card" || key === "content") {
         expand(read(key === "content" ? name : "partials/" + key + ".html"), story, depth + 1);
+      } else if (key === "story-list") {
+        needsControls = true;
+        if (list === undefined) {
+          const items = data.stories.map(storyListItem);
+          const fallback = items
+            .map(
+              (item) =>
+                '<a href="/' +
+                encodeURIComponent(data.locale) +
+                "/stories/" +
+                encodeURIComponent(item.slug ?? "") +
+                '">' +
+                escapeText(item.title) +
+                "</a>",
+            )
+            .join("<br>");
+          list = '<div data-aya-stories="' + escapeText(JSON.stringify(items)) + '">' + fallback + "</div>";
+        }
+        append(list);
       } else if (key === "language-menu" || key === "theme-menu") {
         needsControls = true;
         append(
@@ -131,7 +184,7 @@ export async function renderWebsite(
     append(input.slice(offset));
   }
   expand(source, data.story, 0);
-  const controls = needsControls ? await loadControls() : null;
+  const controls = needsControls ? await loadControls(list !== undefined) : null;
   const markup = chunks.join("");
   const html =
     data.siteTheme === undefined
