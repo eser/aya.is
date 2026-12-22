@@ -3,6 +3,7 @@ import type { Profile, ProfilePage, StoryEx } from "@/modules/backend/types";
 
 export type FileTree = Record<string, { content: string; binary: boolean }>;
 export type SiteData = {
+  siteTheme?: import("./site-theme.ts").SiteTheme;
   locale: string;
   profile: Pick<Profile, "title" | "description" | "slug" | "profile_picture_uri">;
   stories: StoryEx[];
@@ -131,7 +132,11 @@ export async function renderWebsite(
   }
   expand(source, data.story, 0);
   const controls = needsControls ? await loadControls() : null;
-  const html = chunks.join("");
+  const markup = chunks.join("");
+  const html =
+    data.siteTheme === undefined
+      ? markup
+      : markup.replace(/<html(?=[\s>])/i, () => '<html data-aya-persist-theme data-theme="' + data.siteTheme + '"');
   chunks.length = 0;
   // CSS supports assets, never dynamic profile data.
   let last = 0;

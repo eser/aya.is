@@ -32,7 +32,7 @@ Public AYA data is escaped text. Fields: locale, title, profile.title/slug/descr
 story.title/slug/summary/content/url/date/image, page.title/slug/summary/content.
 Menus: {{ language-menu }} and {{ theme-menu }} use AYA Base UI. Limit languages with a parent
 <span data-locales="tr en">. Use html[data-theme="light"] and html[data-theme="dark"] in CSS,
-and prefers-color-scheme for system. Internal links carry the theme without persistent storage.
+and prefers-color-scheme for system. Published sites remember the theme in a host-only cookie.
 CSS: style.css. Images: {{ asset "images/photo.png" }} in HTML or CSS.
 JS: script.js runs in a sandbox without cookies, storage or fetch. Inline HTML scripts are blocked.
 Limit: 256 entries and 8 MiB serialized per profile. CLI: aya site help, aya site create,

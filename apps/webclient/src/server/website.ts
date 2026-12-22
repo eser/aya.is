@@ -1,10 +1,14 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { cleanThemeLink, currentSiteTheme, siteThemeRedirect } from "./site-theme";
 import process from "node:process";
 import { isValidLocale } from "@/config";
 import { renderWebsite } from "@/lib/website";
 import { backend } from "@/modules/backend/backend";
 
-export async function websiteResponse(method: string, domain: string, slug: string, locale: string, parts: string[]) {
+export async function websiteResponse(request: Request, domain: string, slug: string, locale: string, parts: string[]) {
+  const { method } = request;
+  const redirect = siteThemeRedirect(request);
+  if (redirect !== null) return redirect;
   if (
     (method !== "GET" && method !== "HEAD") ||
     !isValidLocale(locale) ||
@@ -18,9 +22,11 @@ export async function websiteResponse(method: string, domain: string, slug: stri
   try {
     const files = await backend.publishedSite(base, domain, slug);
     if (files === null || Object.keys(files).length === 0) return null;
+    const clean = cleanThemeLink(request);
+    if (clean !== null) return clean;
     const data = await backend.siteData(base, locale, slug, parts);
     if (data === null) return null;
-    const result = await renderWebsite(files, data);
+    const result = await renderWebsite(files, { ...data, siteTheme: currentSiteTheme(request) });
     return new Response(method === "HEAD" ? null : result.html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",

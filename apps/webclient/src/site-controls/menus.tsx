@@ -10,29 +10,15 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { supportedLocales, isValidLocale, type SupportedLocaleCode } from "@/lib/locale-utils";
+import { siteTheme, themePath, type SiteTheme as Theme } from "@/lib/site-theme";
 import "./menus.css";
 
 const themes = { light: Sun, dark: Moon, system: Monitor };
-type Theme = keyof typeof themes;
+
 declare const __SITE_LABELS__: Record<SupportedLocaleCode, Record<Theme | "language" | "theme", string>>;
 const root = document.documentElement;
 const locale = isValidLocale(root.lang) ? root.lang : "en";
 const labels = __SITE_LABELS__[locale];
-const initial = new URLSearchParams(location.search).get("theme");
-
-function applyTheme(mode: Theme) {
-  root.dataset.theme = mode;
-  // Custom sites have opaque origins. Carry the selection only on same-site links.
-  for (const link of document.querySelectorAll<HTMLAnchorElement>("a[href]")) {
-    const href = link.getAttribute("href");
-    if (href === null || href.startsWith("#")) continue;
-    const url = URL.parse(href, location.href);
-    if (url === null || url.origin !== location.origin) continue;
-    if (mode === "system") url.searchParams.delete("theme");
-    else url.searchParams.set("theme", mode);
-    link.href = url.href;
-  }
-}
 function MenuControl(props: {
   kind: "language" | "theme";
   locales: SupportedLocaleCode[];
@@ -50,8 +36,6 @@ function MenuControl(props: {
       if (isValidLocale(parts[1])) parts[1] = value;
       else parts.splice(1, 0, value);
       url.pathname = parts.join("/");
-      if (props.theme === "system") url.searchParams.delete("theme");
-      else url.searchParams.set("theme", props.theme);
       location.assign(url.href);
     } else if (!language && (value === "light" || value === "dark" || value === "system")) props.setTheme(value);
   };
@@ -95,15 +79,21 @@ function MenuControl(props: {
   );
 }
 
-const startTheme = initial === "light" || initial === "dark" ? initial : "system";
-if (document.querySelector('[data-aya-menu="theme"]') !== null) applyTheme(startTheme);
+const startTheme = siteTheme(root.dataset.theme);
+if (document.querySelector('[data-aya-menu="theme"]') !== null) root.dataset.theme = startTheme;
 const mounts = Array.from(document.querySelectorAll<HTMLElement>("[data-aya-menu]"));
 function render(theme: Theme) {
   for (const menu of menus)
     menu.view.render(<MenuControl kind={menu.kind} locales={menu.locales} theme={theme} setTheme={changeTheme} />);
 }
 function changeTheme(theme: Theme) {
-  applyTheme(theme);
+  root.dataset.theme = theme;
+  if (root.hasAttribute("data-aya-persist-theme")) {
+    const url = new URL(location.href);
+    url.pathname = themePath + theme + url.pathname;
+    location.replace(url.href);
+    return;
+  }
   render(theme);
 }
 const menus = mounts.map((node) => {

@@ -72,7 +72,7 @@ const customDomainMiddleware = createMiddleware().server(async ({ request, next 
     ) {
       const { websiteResponse } = await import("./server/website");
       const response = await websiteResponse(
-        request.method,
+        request,
         hostname,
         domainConfiguration.profileSlug,
         pathParts[0] ?? domainConfiguration.defaultCulture,
