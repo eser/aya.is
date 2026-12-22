@@ -93,6 +93,18 @@ export function publishedFiles(tree: FileTree): FileTree {
   );
 }
 
+// A story or PDF must not depend on fetching every other article in the profile.
+export function needsStoryList(files: FileTree, parts: string[]) {
+  if (parts.length === 0) return true;
+  const detail = parts.length === 2 ? "story.html" : "page.html";
+  return Object.entries(files).some(
+    ([name, file]) =>
+      !file.binary &&
+      (name === detail || name === "layout.html" || name.startsWith("partials/")) &&
+      /{{\s*story-list\s*}}|<aya-story-list[\s>]|{%\s*for story in stories\s*%}/i.test(file.content),
+  );
+}
+
 // Expand a fixed vocabulary, never evaluate expressions or parse interpolated data as templates.
 export async function renderWebsite(
   files: FileTree,

@@ -16,11 +16,17 @@ async function anonymous<T>(base: string, path: string): Promise<T | null> {
 export function publishedSite(base: string, domain: string, slug: string) {
   return anonymous<FileTree>(base, "/site/website?" + new URLSearchParams({ domain, slug }).toString());
 }
-export async function siteData(base: string, locale: string, slug: string, parts: string[]): Promise<SiteData | null> {
+export async function siteData(
+  base: string,
+  locale: string,
+  slug: string,
+  parts: string[],
+  includeStories = true,
+): Promise<SiteData | null> {
   const path = "/profiles/" + encodeURIComponent(slug);
   const [profile, list, story, page] = await Promise.all([
     anonymous<Profile>(base, path),
-    anonymous<StoryEx[]>(base, path + "/stories"),
+    includeStories ? anonymous<StoryEx[]>(base, path + "/stories") : [],
     parts.length === 2 ? anonymous<StoryEx>(base, "/stories/" + encodeURIComponent(parts[1])) : undefined,
     parts.length === 1 ? anonymous<ProfilePage>(base, path + "/pages/" + encodeURIComponent(parts[0])) : undefined,
   ]);

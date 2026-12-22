@@ -3,7 +3,7 @@ import { serveStoryPdf } from "./story-pdf";
 import { cleanThemeLink, currentSiteTheme, siteThemeResponse } from "./site-theme";
 import process from "node:process";
 import { isValidLocale } from "@/config";
-import { renderWebsite } from "@/lib/website";
+import { needsStoryList, renderWebsite } from "@/lib/website";
 import { backend } from "@/modules/backend/backend";
 
 export async function websiteResponse(request: Request, domain: string, slug: string, locale: string, parts: string[]) {
@@ -25,9 +25,9 @@ export async function websiteResponse(request: Request, domain: string, slug: st
     if (files === null || Object.keys(files).length === 0) return null;
     const clean = cleanThemeLink(request);
     if (clean !== null) return clean;
-    const data = await backend.siteData(base, locale, slug, parts);
+    const pdf = parts.length === 2 ? new URL(request.url).searchParams.get("aya-pdf") : null;
+    const data = await backend.siteData(base, locale, slug, parts, pdf === null && needsStoryList(files, parts));
     if (data === null) return null;
-    const pdf = new URL(request.url).searchParams.get("aya-pdf");
     if (pdf !== null && data.story !== undefined) return serveStoryPdf(data.story.content ?? "", pdf);
     const result = await renderWebsite(files, { ...data, domain, siteTheme: currentSiteTheme(request) });
     return new Response(method === "HEAD" ? null : result.html, {
