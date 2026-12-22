@@ -1,5 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { fileURLToPath } from "node:url";
+import { siteControlsPlugin } from "./site-controls.ts";
 import { defineConfig } from "vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { nitro } from "nitro/vite";
@@ -50,6 +51,7 @@ export default defineConfig({
     allowedHosts: true,
   },
   plugins: [
+    siteControlsPlugin(),
     devtools(),
     nitro(),
     tsConfigPaths({

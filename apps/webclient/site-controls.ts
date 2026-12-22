@@ -1,0 +1,62 @@
+// Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+import { build, type Plugin } from "vite";
+import { SUPPORTED_LOCALES } from "./src/lib/locale-utils.ts";
+
+// Compile only the public controls. Never pass application environment or session state into a custom site.
+export async function buildSiteControls() {
+  const root = fileURLToPath(new URL(".", import.meta.url));
+  const messages = Object.fromEntries(
+    SUPPORTED_LOCALES.map((locale) => {
+      const { Layout, Search } = JSON.parse(readFileSync(root + "src/messages/" + locale + ".json", "utf8"));
+      return [
+        locale,
+        {
+          language: Layout.Language,
+          theme: Search.Themes,
+          light: Layout.Light,
+          dark: Layout.Dark,
+          system: Layout.System,
+        },
+      ];
+    }),
+  );
+  const output = await build({
+    root,
+    configFile: false,
+    envFile: false,
+    publicDir: false,
+    logLevel: "error",
+    mode: "production",
+    resolve: { alias: { "@": root + "src" } },
+    define: { "process.env.NODE_ENV": JSON.stringify("production"), __SITE_LABELS__: JSON.stringify(messages) },
+    build: {
+      write: false,
+      lib: { entry: root + "src/site-controls/menus.tsx", formats: ["iife"], name: "AyaSiteControls" },
+      minify: true,
+    },
+  });
+  const files = (Array.isArray(output) ? output : [output]).flatMap((result) =>
+    "output" in result ? result.output : [],
+  );
+  const js = files.find((file) => file.type === "chunk" && file.isEntry);
+  const css = files.find((file) => file.type === "asset" && file.fileName.endsWith(".css"));
+  if (js?.type !== "chunk" || css?.type !== "asset") throw new Error("Missing site controls bundle");
+  return { js: js.code, css: String(css.source) };
+}
+export function siteControlsPlugin(): Plugin {
+  const id = "virtual:aya-site-controls";
+  let bundle: ReturnType<typeof buildSiteControls> | undefined;
+  return {
+    name: "aya-site-controls",
+    resolveId(source) {
+      return source === id ? "\0" + id : null;
+    },
+    async load(source) {
+      if (source !== "\0" + id) return null;
+      bundle ??= buildSiteControls();
+      return "export default " + JSON.stringify(await bundle);
+    },
+  };
+}

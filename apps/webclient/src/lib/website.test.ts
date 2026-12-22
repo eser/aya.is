@@ -40,6 +40,36 @@ describe("custom website", () => {
     expect(policy).toMatch(/script-src 'sha256-/);
     expect(policy).toContain("default-src 'none'");
   });
+  it("only loads AYA controls for explicit menu tokens and hashes them with the author script", async () => {
+    let builds = 0;
+    const load = () => {
+      builds += 1;
+      return Promise.resolve({ js: "initMenus()", css: ".aya-popup{}" });
+    };
+    const plain = await renderWebsite(
+      { "index.html": text("{{ profile.title }}") },
+      { ...data, profile: { ...data.profile, title: "{{ language-menu }}" } },
+      load,
+    );
+    expect(plain.html).not.toContain("data-aya-menu");
+    expect(builds).toBe(0);
+    const result = await renderWebsite(
+      {
+        "partials/header.html": text("{{ language-menu }}{{ theme-menu }}"),
+        "script.js": text("initPage()"),
+        "style.css": text("nav{}"),
+      },
+      data,
+      load,
+    );
+    expect(builds).toBe(1);
+    expect(result.html).toContain('<span data-aya-menu="language"></span><span data-aya-menu="theme"></span>');
+    expect(result.html).toContain("<style>.aya-popup{}nav{}</style>");
+    const script = "initMenus()\n;initPage()";
+    expect(result.html).toContain("<script>" + script + "</script>");
+    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(script));
+    expect(result.policy).toContain("script-src 'sha256-" + btoa(String.fromCharCode(...new Uint8Array(digest))) + "'");
+  });
   it("rejects recursive partials and missing loop terminators", async () => {
     await expect(renderWebsite({ "partials/footer.html": text("{{ footer }}") }, data)).rejects.toThrow();
     await expect(renderWebsite({ "index.html": text("{% for story in stories %}") }, data)).rejects.toThrow();

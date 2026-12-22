@@ -59,7 +59,13 @@ export function publishedFiles(tree: FileTree): FileTree {
 }
 
 // Expand a fixed vocabulary, never evaluate expressions or parse interpolated data as templates.
-export async function renderWebsite(files: FileTree, data: SiteData) {
+export async function renderWebsite(
+  files: FileTree,
+  data: SiteData,
+  loadControls: () => Promise<{ js: string; css: string }> = async () =>
+    (await import("virtual:aya-site-controls")).default,
+) {
+  let needsControls = false;
   const read = (name: string) => (files[name]?.binary === false ? files[name].content : (templates[name] ?? ""));
   const name = data.story !== undefined ? "story.html" : data.page !== undefined ? "page.html" : "index.html";
   const full = /^\s*(?:<!doctype\s+html|<html\b)/i.test(read(name));
@@ -90,6 +96,11 @@ export async function renderWebsite(files: FileTree, data: SiteData) {
         tokens.lastIndex = end.lastIndex;
       } else if (key === "header" || key === "footer" || key === "story-card" || key === "content") {
         expand(read(key === "content" ? name : "partials/" + key + ".html"), story, depth + 1);
+      } else if (key === "language-menu" || key === "theme-menu") {
+        needsControls = true;
+        append(
+          key === "language-menu" ? '<span data-aya-menu="language"></span>' : '<span data-aya-menu="theme"></span>',
+        );
       } else if (key.startsWith('asset "')) {
         append(asset(files, key.slice(7, -1)));
       } else {
@@ -119,6 +130,7 @@ export async function renderWebsite(files: FileTree, data: SiteData) {
     append(input.slice(offset));
   }
   expand(source, data.story, 0);
+  const controls = needsControls ? await loadControls() : null;
   const html = chunks.join("");
   chunks.length = 0;
   // CSS supports assets, never dynamic profile data.
@@ -130,8 +142,8 @@ export async function renderWebsite(files: FileTree, data: SiteData) {
     last = match.index + match[0].length;
   }
   append(css.slice(last));
-  const style = "<style>" + chunks.join("").replaceAll("<", "\\3c ") + "</style>";
-  const js = read("script.js")
+  const style = "<style>" + ((controls?.css ?? "") + chunks.join("")).replaceAll("<", "\\3c ") + "</style>";
+  const js = ((controls === null ? "" : controls.js + "\n;") + read("script.js"))
     .replaceAll("\r\n", "\n")
     .replaceAll("\r", "\n")
     .replaceAll(/<\/script/gi, (token) => "<\\/" + token.slice(2));

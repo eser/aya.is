@@ -1,0 +1,82 @@
+[data-aya-menu] {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+[data-aya-menu] .aya-trigger,
+.aya-popup [role="menuitemradio"] {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.25;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+[data-aya-menu] .aya-trigger {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  min-height: 38px;
+  padding: 0 9px;
+  border-radius: 9px;
+  font-weight: 600;
+  font-size: 14px;
+  gap: 5px;
+}
+.aya-trigger svg:last-child {
+  opacity: 0.65;
+}
+[data-aya-menu] .aya-trigger:is(:hover, [aria-expanded="true"]),
+.aya-popup [data-highlighted] {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+}
+[data-aya-menu] .aya-trigger:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+.aya-popup {
+  background: var(--aya-menu-background, Canvas);
+  color: var(--aya-menu-color, CanvasText);
+  padding: 5px;
+  min-width: 155px;
+  max-height: min(24rem, var(--available-height));
+  overflow: auto;
+  font:
+    500 14px/1.4 system-ui,
+    sans-serif;
+  border-radius: 13px;
+  box-shadow: 0 10px 32px #0002;
+  border: 1px solid color-mix(in srgb, currentColor 15%, transparent);
+  outline: none;
+}
+.aya-popup [role="menuitemradio"] {
+  padding: 10px 12px;
+  border-radius: 8px;
+  outline: none;
+}
+.aya-popup [data-slot="dropdown-menu-radio-item-indicator"] {
+  order: 1;
+  margin-inline-start: auto;
+  width: 16px;
+  display: flex;
+}
+.aya-popup [data-slot="dropdown-menu-radio-item-indicator"] svg {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+[data-aya-menu] svg,
+.aya-popup svg {
+  flex: none;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+:root[data-theme="system"] {
+  color-scheme: light dark;
+}
