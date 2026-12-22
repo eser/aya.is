@@ -1,30 +1,31 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { DEFAULT_LOCALE, isValidLocale, SUPPORTED_LOCALES, type SupportedLocaleCode } from "@/lib/locale-utils.ts";
 
-const SAFE_IMAGE_PROTOCOLS = ["https:", "http:", "data:", "blob:"];
+// Preview only raster data URLs. React handles escaping the rendered attribute.
+const RASTER_IMAGE_DATA = /^data:image\/(?:jpeg|png|gif|webp|avif);base64,[a-z0-9+/]+={0,2}$/i;
 
-/**
- * Sanitize a URL for use in img src attributes.
- * Blocks dangerous protocols (e.g. javascript:) while allowing
- * http, https, data, and blob URIs.
- * Returns empty string for unsafe or invalid inputs.
- */
 export function sanitizeImageSrc(src: string | null | undefined): string {
-  if (src === null || src === undefined || src === "") {
+  if (src === null || src === undefined || src.trim() === "" || /[<>"\\]/.test(src)) {
     return "";
   }
 
   try {
     const parsed = new URL(src, "https://placeholder.invalid");
 
-    if (SAFE_IMAGE_PROTOCOLS.includes(parsed.protocol)) {
-      return src;
+    if (parsed.protocol === "data:") {
+      return RASTER_IMAGE_DATA.test(src) ? parsed.href : "";
+    }
+
+    if (parsed.protocol === "blob:") {
+      return parsed.origin === "null" ? "" : parsed.href;
+    }
+
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      // Keep relative paths relative, including URLs resolved against the current page.
+      return URL.canParse(src) ? parsed.href : src;
     }
   } catch {
-    // Relative paths are safe (they resolve against the page origin)
-    if (src.startsWith("/") && !src.startsWith("//")) {
-      return src;
-    }
+    return "";
   }
 
   return "";

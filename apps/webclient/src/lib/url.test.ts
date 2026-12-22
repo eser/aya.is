@@ -16,6 +16,18 @@ test("sanitizeImageSrc - blocks dangerous protocols", () => {
   expect(sanitizeImageSrc("file:///etc/passwd")).toEqual("");
 });
 
+test("sanitizeImageSrc rejects markup, non-image data and malformed URLs", () => {
+  for (const src of [
+    "blob:javascript:invalid",
+    "data:text/html;base64,abc",
+    "data:image/svg+xml,<svg/>",
+    'https://example.org/"<tag>',
+    "/\\[",
+  ]) {
+    expect(sanitizeImageSrc(src)).toBe("");
+  }
+});
+
 test("sanitizeImageSrc - null/empty/undefined", () => {
   expect(sanitizeImageSrc(null)).toEqual("");
   expect(sanitizeImageSrc(undefined)).toEqual("");
@@ -23,6 +35,7 @@ test("sanitizeImageSrc - null/empty/undefined", () => {
 });
 
 test("sanitizeImageSrc - relative paths", () => {
+  expect(sanitizeImageSrc("images/logo.png")).toEqual("images/logo.png");
   expect(sanitizeImageSrc("/images/logo.png")).toEqual("/images/logo.png");
   // Protocol-relative URLs resolve to https: via the base URL, so they pass the check
   expect(sanitizeImageSrc("//evil.com/image.png")).toEqual("//evil.com/image.png");
