@@ -26,7 +26,7 @@ func (space *memorySpace) LoadFiles(_ context.Context, user, slug string) (*file
 		return nil, files.ErrConflict
 	}
 
-	result := &files.Snapshot{Revision: space.revision, Domains: nil, Files: nil}
+	result := &files.Snapshot{Revision: space.revision, Domains: map[string]bool{}, Files: nil}
 
 	err := json.Unmarshal([]byte(space.draft), &result.Files)
 	if err != nil {
@@ -102,6 +102,8 @@ func TestProfileFiles(t *testing.T) {
 			t.Fatalf("%s: %+v", name, result.Content)
 		}
 	}
+	call(anonymous, "site_help", map[string]any{}, false)
+	call(anonymous, "site_create", map[string]any{"profile": "alice", "revision": 0}, true)
 	call(anonymous, "file_list", map[string]any{"profile": "alice"}, true)
 	call(owner, "file_list", map[string]any{"profile": "alice"}, false)
 	args := map[string]any{
@@ -118,4 +120,14 @@ func TestProfileFiles(t *testing.T) {
 	call(owner, "file_remove", args, false)
 	delete(args, "revision")
 	call(owner, "file_read", args, true)
+	call(owner, "site_create", map[string]any{"profile": "alice", "revision": 2}, false)
+	call(owner, "site_create", map[string]any{"profile": "alice", "revision": 3}, true)
+
+	args["revision"] = 3
+	args["content"] = "new title"
+	args["path"] = "../private.txt"
+	call(owner, "site_edit_file", args, true)
+	args["path"] = "index.html"
+	call(owner, "site_edit_file", args, false)
+	call(owner, "file_read", map[string]any{"profile": "alice", "path": "_site/index.html"}, false)
 }
