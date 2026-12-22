@@ -1,6 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { afterEach, expect, it, vi } from "vitest";
-import { siteData } from "./site-data";
+import { siteData, publishedSite } from "./site-data";
 import { needsStoryList } from "./website";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -29,3 +29,23 @@ it.each(["{{ story-list }}", "<aya-story-list></aya-story-list>", "{% for story 
     expect(needsStoryList({}, [])).toBe(true);
   },
 );
+
+it.each([502, 503, 504, "timeout"])("retries transient public reads after %s", async (failure) => {
+  const request = vi.fn();
+  if (typeof failure === "string") request.mockRejectedValueOnce(new DOMException("Timeout", "TimeoutError"));
+  else request.mockResolvedValueOnce(new Response(null, { status: failure }));
+  request.mockResolvedValueOnce(Response.json({ data: {} }));
+  vi.stubGlobal("fetch", request);
+  expect(await publishedSite("https://api.example/en", "profile.example", "test")).toEqual({});
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(request).toHaveBeenLastCalledWith(
+    expect.any(String),
+    expect.objectContaining({ credentials: "omit", redirect: "error" }),
+  );
+});
+it.each([403, 404, 429])("respects %s without retrying", async (status) => {
+  const request = vi.fn().mockResolvedValue(new Response(null, { status }));
+  vi.stubGlobal("fetch", request);
+  expect(await publishedSite("https://api.example/en", "profile.example", "test")).toBeNull();
+  expect(request).toHaveBeenCalledTimes(1);
+});

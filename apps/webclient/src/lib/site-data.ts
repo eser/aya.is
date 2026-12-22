@@ -4,14 +4,26 @@ import type { Profile, ProfilePage, StoryEx } from "@/modules/backend/types";
 
 // Never forward the viewer's session to content used by custom scripts, even during preview.
 async function anonymous<T>(base: string, path: string): Promise<T | null> {
-  const response = await fetch(base + path, {
-    credentials: "omit",
-    redirect: "error",
-    signal: AbortSignal.timeout(4000),
-  });
-  if (!response.ok) return null;
-  const result = (await response.json()) as { data: T | null };
-  return result.data;
+  // A cold API connection can time out during rollout. Never reuse a previous publication.
+  for (const timeout of [4000, 6000]) {
+    try {
+      const response = await fetch(base + path, {
+        credentials: "omit",
+        redirect: "error",
+        signal: AbortSignal.timeout(timeout),
+      });
+      if (!response.ok) {
+        await response.body?.cancel();
+        if ([502, 503, 504].includes(response.status)) continue;
+        return null;
+      }
+      const result = (await response.json()) as { data: T | null };
+      return result.data;
+    } catch (error) {
+      if (!(error instanceof TypeError) && !(error instanceof Error && error.name === "TimeoutError")) throw error;
+    }
+  }
+  return null;
 }
 export function publishedSite(base: string, domain: string, slug: string) {
   return anonymous<FileTree>(base, "/site/website?" + new URLSearchParams({ domain, slug }).toString());
