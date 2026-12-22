@@ -6,7 +6,7 @@ import { build, type Plugin } from "vite";
 import { SUPPORTED_LOCALES } from "./src/lib/locale-utils.ts";
 
 // Compile only the public controls. Never pass application environment or session state into a custom site.
-export async function buildSiteControls(withStories: boolean | "media" | "pdf" = true) {
+export async function buildSiteControls(withStories: boolean | "media" | "pdf" | "stories-pdf" = true) {
   const root = fileURLToPath(new URL(".", import.meta.url));
   const messages = Object.fromEntries(
     SUPPORTED_LOCALES.map((locale) => {
@@ -41,7 +41,7 @@ export async function buildSiteControls(withStories: boolean | "media" | "pdf" =
   const output = await build({
     root,
     configFile: false,
-    plugins: withStories === true ? [tailwindcss()] : [],
+    plugins: withStories === true || withStories === "stories-pdf" ? [tailwindcss()] : [],
     envFile: false,
     publicDir: false,
     logLevel: "error",
@@ -90,13 +90,20 @@ export function siteControlsPlugin(): Plugin {
       return source === id ||
         source === storiesId ||
         source === "virtual:aya-site-media" ||
+        source === "virtual:aya-site-stories-pdf" ||
         source === "virtual:aya-site-pdf"
         ? "\0" + source
         : null;
     },
     async load(source) {
-      if (source === "\0virtual:aya-site-media" || source === "\0virtual:aya-site-pdf") {
-        const pending = media.get(source) ?? buildSiteControls(source.endsWith("-pdf") ? "pdf" : "media");
+      if (
+        source === "\0virtual:aya-site-stories-pdf" ||
+        source === "\0virtual:aya-site-media" ||
+        source === "\0virtual:aya-site-pdf"
+      ) {
+        const pending =
+          media.get(source) ??
+          buildSiteControls(source.endsWith("stories-pdf") ? "stories-pdf" : source.endsWith("-pdf") ? "pdf" : "media");
         media.set(source, pending);
         return "export default " + JSON.stringify(await pending);
       }

@@ -62,7 +62,7 @@ describe("custom website", () => {
     expect(html).not.toMatch(/<em>|bad\(\)|privateField|data-aya-menu/);
   });
 
-  it("only loads AYA controls for explicit menu tokens and hashes them with the author script", async () => {
+  it("only loads AYA controls for explicit menu tokens and hashes them independently of the author script", async () => {
     let builds = 0;
     const load = () => {
       builds += 1;
@@ -87,10 +87,11 @@ describe("custom website", () => {
     expect(builds).toBe(1);
     expect(result.html).toContain('<span data-aya-menu="language"></span><span data-aya-menu="theme"></span>');
     expect(result.html).toContain("<style>.aya-popup{}nav{}</style>");
-    const script = "initMenus()\n;initPage()";
-    expect(result.html).toContain("<script>" + script + "</script>");
-    const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(script));
-    expect(result.policy).toContain("script-src 'sha256-" + btoa(String.fromCharCode(...new Uint8Array(digest))) + "'");
+    expect(result.html).toContain("<script>initMenus()</script><script>initPage()</script>");
+    for (const code of ["initMenus()", "initPage()"]) {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(code));
+      expect(result.policy).toContain("'sha256-" + btoa(String.fromCharCode(...new Uint8Array(digest))) + "'");
+    }
   });
   it("rejects recursive partials and missing loop terminators", async () => {
     await expect(renderWebsite({ "partials/footer.html": text("{{ footer }}") }, data)).rejects.toThrow();
@@ -110,13 +111,35 @@ describe("AYA story reader", () => {
   it.each([
     ["%[https://youtu.be/abcdefghijk]", "media"],
     ['<PDF src="https://files.speakerdeck.com/presentations/ba782cd27ff947bfab6d9b825ef20f57/test.pdf" />', "pdf"],
-  ])("only runs AYA code in %s", async (content, mode) => {
-    const result = await renderWebsite(files, { ...data, story: { ...story, content } }, controls);
-    expect(result.sandbox).toContain("allow-same-origin");
+  ])("keeps custom scripts and templates with %s", async (content, mode) => {
+    const result = await renderWebsite(
+      files,
+      { ...data, domain: "profile.example", story: { ...story, content } },
+      controls,
+    );
+    expect(result.sandbox).toBe("");
     expect(result.html).toContain("body{color:blue}");
     expect(result.html).toContain('trusted("' + mode + '")');
-    expect(result.html).not.toMatch(/customCode|customHeader|<script>bad/);
+    expect(result.html).toContain("customHeader");
+    expect(result.html).toContain("customCode()");
+    expect(result.html.indexOf("localStorage.removeItem")).toBeLessThan(result.html.indexOf("customCode()"));
+    expect(result.html).not.toContain("<script>bad");
     expect(result.policy.includes("worker-src")).toBe(mode === "pdf");
+  });
+  it("combines menu, story, feed and standalone media tags", async () => {
+    const template =
+      '<aya-theme-menu></aya-theme-menu><aya-language-menu></aya-language-menu><aya-story-content></aya-story-content><aya-story-list></aya-story-list><aya-youtube video-id="abcdefghijk"></aya-youtube><aya-pdf src="https://example.org/test.pdf"></aya-pdf>';
+    const result = await renderWebsite(
+      { ...files, "story.html": text(template) },
+      { ...data, domain: "profile.example", story: { ...story, content: "**hello**" } },
+      controls,
+    );
+    expect(result.html).toContain('trusted("stories-pdf")');
+    expect(result.html).toContain("data-aya-menu");
+    expect(result.html).toContain("data-aya-stories");
+    expect(result.html).toContain("<strong>hello</strong>");
+    expect(result.html).toContain("customCode()");
+    expect(result.policy).toContain("frame-src https://www.youtube.com/embed/");
   });
   it.each([
     ["{{ story-reader }}", "hello"],

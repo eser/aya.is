@@ -97,44 +97,29 @@ export function publishedFiles(tree: FileTree): FileTree {
 export async function renderWebsite(
   files: FileTree,
   data: SiteData,
-  loadControls: (stories: boolean | "media" | "pdf") => Promise<{ js: string; css: string }> = async (stories) =>
-    stories === "media"
-      ? (await import("virtual:aya-site-media")).default
-      : stories === "pdf"
-        ? (await import("virtual:aya-site-pdf")).default
-        : stories
-          ? (await import("virtual:aya-site-stories")).default
-          : (await import("virtual:aya-site-controls")).default,
+  loadControls: (stories: boolean | "media" | "pdf" | "stories-pdf") => Promise<{ js: string; css: string }> = async (
+    stories,
+  ) =>
+    stories === "stories-pdf"
+      ? (await import("virtual:aya-site-stories-pdf")).default
+      : stories === "media"
+        ? (await import("virtual:aya-site-media")).default
+        : stories === "pdf"
+          ? (await import("virtual:aya-site-pdf")).default
+          : stories
+            ? (await import("virtual:aya-site-stories")).default
+            : (await import("virtual:aya-site-controls")).default,
 ) {
   let media: "media" | "pdf" | undefined;
-  let rendered: string | undefined;
-  // Only a fixed AYA document can use the real origin. Never expand custom HTML in that document.
-  if (
-    typeof window === "undefined" &&
-    data.story !== undefined &&
-    files["story.html"]?.binary === false &&
-    /{{\s*story-reader\s*}}/.test(files["story.html"].content)
-  ) {
-    const { storyDocument } = await import("./site-markdown.ts");
-    const document = await storyDocument(data.story.content ?? "");
-    rendered = document.html;
-    media = document.media;
-  }
+  let reader = false;
+  const publicSite = data.domain !== undefined;
   const markdownSlots: number[] = [];
   let needsControls = false;
   let list: string | undefined;
   const read = (name: string) => (files[name]?.binary === false ? files[name].content : (templates[name] ?? ""));
   const name = data.story !== undefined ? "story.html" : data.page !== undefined ? "page.html" : "index.html";
   const full = /^\s*(?:<!doctype\s+html|<html\b)/i.test(read(name));
-  const source =
-    media === undefined
-      ? full
-        ? read(name)
-        : read("layout.html")
-      : `<!doctype html><html lang="{{ locale }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ story.title }} · {{ site.domain }}</title></head><body>
-  <header><a class="brand" href="/{{ locale }}">{{ site.domain }}</a><nav><div class="preferences">{{ theme-menu }}{{ language-menu }}</div></nav></header>
-  <main class="reader"><a class="back" href="/{{ locale }}#archive">← {{ profile.title }}</a><time datetime="{{ story.date }}">{{ story.day }}</time><h1>{{ story.title }}</h1><article class="prose aya-markdown">{{ story-markdown }}</article><a class="source" href="https://aya.is/{{ locale }}/{{ profile.slug }}/stories/{{ story.slug }}">AYA ↗</a></main>
-  <footer><a class="author" href="https://aya.is/{{ locale }}/{{ profile.slug }}">{{ profile.title }}</a><a href="https://aya.is/{{ locale }}">AYA ↗</a></footer></body></html>`;
+  const source = full ? read(name) : read("layout.html");
   const profile = data.profile;
   let remaining = 12 * 1024 * 1024;
   let operations = 20000;
@@ -146,6 +131,11 @@ export async function renderWebsite(
   }
   function expand(input: string, story: StoryEx | undefined, depth: number) {
     if (depth > 5 || input.length > remaining) throw new Error("Site template limit");
+    // Expand only template tags, never markup interpolated from a profile or story.
+    input = input.replace(
+      /<aya-(theme-menu|language-menu|story-list|story-content)\s*>\s*<\/aya-\1\s*>/gi,
+      (_, key: string) => "{{ " + (key.toLowerCase() === "story-content" ? "story-reader" : key.toLowerCase()) + " }}",
+    );
     let offset = 0;
     const tokens = /\{\{\s*([a-z.-]+|asset "[^"\n]+")\s*\}\}|\{%\s*for story in stories\s*%\}/g;
     for (let match = tokens.exec(input); match !== null; match = tokens.exec(input)) {
@@ -166,6 +156,7 @@ export async function renderWebsite(
         data.story !== undefined &&
         story === data.story
       ) {
+        if (key === "story-reader") reader = true;
         markdownSlots.push(chunks.length);
         append("");
       } else if (key === "story-list") {
@@ -224,14 +215,18 @@ export async function renderWebsite(
   }
   expand(source, data.story, 0);
   if (markdownSlots.length > 0 && data.story !== undefined) {
-    const { renderStoryMarkdown } = await import("./site-markdown.ts");
-    const body = rendered ?? (await renderStoryMarkdown(data.story.content ?? ""));
+    const { storyDocument } = await import("./site-markdown.ts");
+    const { html: body, media: kind } = await storyDocument(data.story.content ?? "");
+    if (reader && typeof window === "undefined") media = kind;
     remaining -= body.length * markdownSlots.length;
     if (remaining < 0) throw new Error("Site output limit");
     for (const slot of markdownSlots) chunks[slot] = body;
   }
-  const controls = needsControls ? await loadControls(media ?? list !== undefined) : null;
   const markup = chunks.join("");
+  if (/<aya-pdf[\s>]/i.test(markup)) media = "pdf";
+  else if (media === undefined && /<aya-youtube[\s>]/i.test(markup)) media = "media";
+  const mode = list !== undefined ? (media === "pdf" ? "stories-pdf" : true) : (media ?? false);
+  const controls = needsControls || media !== undefined ? await loadControls(mode) : null;
   const html =
     data.siteTheme === undefined
       ? markup
@@ -247,24 +242,43 @@ export async function renderWebsite(
   }
   append(css.slice(last));
   const style = "<style>" + ((controls?.css ?? "") + chunks.join("")).replaceAll("<", "\\3c ") + "</style>";
-  const js = ((controls === null ? "" : controls.js + "\n;") + (media === undefined ? read("script.js") : ""))
-    .replaceAll("\r\n", "\n")
-    .replaceAll("\r", "\n")
-    .replaceAll(/<\/script/gi, (token) => "<\\/" + token.slice(2));
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(js));
-  const hash = btoa(String.fromCharCode(...new Uint8Array(digest)));
+  // Separate script elements keep a syntax error in script.js from disabling AYA controls.
+  const scripts = [controls?.js ?? "", read("script.js")]
+    .filter((code) => code.length > 0)
+    .map((code) =>
+      code
+        .replaceAll("\r\n", "\n")
+        .replaceAll("\r", "\n")
+        .replaceAll(/<\/script/gi, (token) => "<\\/" + token.slice(2)),
+    );
+  // Previous custom-domain logins stored bearer credentials. Run before any author markup.
+  const cleanup =
+    "try{for(const k of ['auth_token','auth_token_expires_at','auth_session'])localStorage.removeItem(k)}catch{}";
+  const hashes = await Promise.all((publicSite ? [cleanup, ...scripts] : scripts).map(scriptHash));
   const policy =
-    "default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data: https:; font-src data:; script-src 'sha256-" +
-    hash +
-    "'";
-  const script = js.length === 0 ? "" : "<script>" + js + "</script>";
+    "default-src 'none'; base-uri 'none'; form-action 'none'; style-src 'unsafe-inline'; img-src data: https:; font-src data:; script-src " +
+    (hashes.length === 0 ? "'none'" : hashes.map((hash) => "'sha256-" + hash + "'").join(" "));
+  const script = scripts.map((code) => "<script>" + code + "</script>").join("");
   const styled = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => style + "</head>") : style + html;
+  const page = /<\/body>/i.test(styled) ? styled.replace(/<\/body>/i, () => script + "</body>") : styled + script;
   return {
-    html: /<\/body>/i.test(styled) ? styled.replace(/<\/body>/i, () => script + "</body>") : styled + script,
-    sandbox: media === undefined ? "sandbox allow-scripts; " : "sandbox allow-scripts allow-same-origin; ",
+    html: publicSite
+      ? "<!doctype html><script>" + cleanup + "</script>" + page.replace(/^\s*<!doctype\s+html>/i, "")
+      : page,
+    sandbox: publicSite
+      ? ""
+      : media === undefined
+        ? "sandbox allow-scripts; "
+        : "sandbox allow-scripts allow-same-origin; ",
     policy:
       policy +
+      (publicSite ? "; connect-src 'self' https:" : "") +
       (media === undefined ? "" : "; frame-src https://www.youtube.com/embed/") +
-      (media === "pdf" ? "; worker-src data:; connect-src 'self'" : ""),
+      (media === "pdf" ? (publicSite ? "; worker-src data:" : "; worker-src data:; connect-src 'self' https:") : ""),
   };
+}
+
+async function scriptHash(source: string) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(source));
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
 }

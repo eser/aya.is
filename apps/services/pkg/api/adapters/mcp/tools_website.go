@@ -32,10 +32,12 @@ Public AYA data is escaped text. Fields: locale, title, profile.title/slug/descr
 story.title/slug/summary/content/url/date/image, page.title/slug/summary/content.
 Use {{ story-markdown }} in story.html for rendered GitHub Flavored Markdown, highlighted code,
 heading anchors and %[YouTube URL] thumbnail links. PDF blocks become links. Raw HTML and
-JavaScript expressions are not executed. The sandbox does not allow external frames.
-Use {{ story-reader }} instead to opt into inline YouTube and Speaker Deck PDF viewing.
-On media stories AYA supplies the document and controls, keeps style.css, and omits custom
-HTML and script.js. Other stories retain the custom template and sandbox.
+JavaScript expressions in Markdown are never evaluated.
+Use {{ story-reader }} or <aya-story-content></aya-story-content> in story.html for inline
+YouTube and Speaker Deck PDF viewing alongside your own HTML, style.css and script.js.
+Empty paired tags aya-theme-menu, aya-language-menu and aya-story-list expand in templates.
+Use <aya-youtube video-id="abcdefghijk"></aya-youtube> or <aya-pdf src="https://example.org/slides.pdf"></aya-pdf>
+for standalone players. External PDF servers must allow cross-origin reads.
 Use {{ story-list }} for AYA's full public profile feed with monthly groups, language badges,
 thumbnails and 12 stories per page. Add <input type="search" data-aya-story-search> to filter it.
 The custom {% for story in stories %} loop is limited to 50 entries.
@@ -43,7 +45,8 @@ Menus: {{ language-menu }} and {{ theme-menu }} use AYA Base UI. Limit languages
 <span data-locales="tr en">. Use html[data-theme="light"] and html[data-theme="dark"] in CSS,
 and prefers-color-scheme for system. Published sites remember the theme in a host-only cookie.
 CSS: style.css. Images: {{ asset "images/photo.png" }} in HTML or CSS.
-JS: script.js runs in a sandbox without cookies, storage or fetch. Inline HTML scripts are blocked.
+JS: published sites run script.js with site-local storage and HTTPS fetch. Inline HTML scripts are blocked.
+AYA account actions and login belong on aya.is. Use the CLI preview to check interactive media.
 Limit: 256 entries and 8 MiB serialized per profile. CLI: aya site help, aya site create,
 aya site edit-file, aya site publish and aya site unpublish. Pass JSON arguments or use stdin.`
 

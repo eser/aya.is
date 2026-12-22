@@ -4,6 +4,16 @@ import { createRoot } from "react-dom/client";
 import { YouTubeEmbed } from "../components/userland/embeds/youtube-embed";
 import { youtubeVideoId } from "../components/userland/embeds/story-material";
 import "./media.css";
+import { registerPlayer } from "./player-element";
+
+registerPlayer("aya-youtube", "video-id", (id) => {
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(id)) return null;
+  return (
+    <div className="aya-video">
+      <YouTubeEmbed videoId={id} title={document.title} />
+    </div>
+  );
+});
 
 for (const link of document.querySelectorAll<HTMLAnchorElement>(".aya-material a[data-aya-youtube]")) {
   const videoId = youtubeVideoId(link.href);
