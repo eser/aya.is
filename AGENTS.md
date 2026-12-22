@@ -291,6 +291,16 @@ exact versions) while source code still imports `@tanstack/react-router`. The sw
   `apps/webclient/package.json`, run `pnpm install`.
 - Bugs found in speedy-router are worth reporting or fixing upstream (https://github.com/anonrig/router/issues).
 
+### CLI, MCP and panel parity
+
+- Every action available in the AYA web panel or via MCP must also be usable from the AYA CLI. Treat CLI parity as
+  part of feature completion. Ship the CLI command, help, permission checks and tests with any change to those actions.
+- Use the same backend operations, authorization, validation, revision checks and publication rules across clients.
+  CLI sessions inherit the signed-in account's permissions. Keep browser credentials out of the CLI.
+- Expose discoverable task-specific commands and MCP tools alongside generic file and API operations. Document custom
+  sites through `aya site help` and `site_help`. Keep site templates in the profile's `_site/` folder.
+- Verify matching behavior with an authenticated account and check unauthorized access. Document any remaining gaps.
+
 ### Profile System
 
 - Users can have only ONE individual profile
