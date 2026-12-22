@@ -63,6 +63,14 @@ type Querier interface {
 	//    updated_at = NOW()
 	//  WHERE id = $4 AND deleted_at IS NULL
 	AdjustStoryDateProposalVoteScore(ctx context.Context, arg AdjustStoryDateProposalVoteScoreParams) error
+	//ApproveCLILogin
+	//
+	//  UPDATE cli_login SET approved_by = s.id
+	//  FROM "session" s
+	//  WHERE cli_login.code_hash = $1 AND cli_login.expires_at > now() AND approved_by IS NULL
+	//    AND s.id = $2::char(26) AND s.logged_in_user_id IS NOT NULL AND s.status = 'active'
+	//    AND s.oauth_provider IS DISTINCT FROM 'cli' AND (s.expires_at IS NULL OR s.expires_at > now())
+	ApproveCLILogin(ctx context.Context, arg ApproveCLILoginParams) (int64, error)
 	//ApprovePendingAward
 	//
 	//  UPDATE "profile_point_pending_award"
@@ -73,6 +81,16 @@ type Querier interface {
 	//  WHERE id = $2
 	//    AND status = 'pending'
 	ApprovePendingAward(ctx context.Context, arg ApprovePendingAwardParams) error
+	//BeginCLILogin
+	//
+	//  WITH expired AS (
+	//   DELETE FROM cli_login WHERE expires_at <= now()
+	//  )
+	//  INSERT INTO cli_login(device_hash, code_hash, address_hash)
+	//  SELECT $1::text, $2::text, $3::text
+	//  WHERE (SELECT count(*) FROM cli_login WHERE address_hash = $3 AND expires_at > now()) < 10
+	//    AND (SELECT count(*) FROM cli_login WHERE expires_at > now()) < 4096
+	BeginCLILogin(ctx context.Context, arg BeginCLILoginParams) (int64, error)
 	//BulkAddPointsToProfiles
 	//
 	//  UPDATE "profile" p
@@ -4283,6 +4301,20 @@ type Querier interface {
 	//    NOW()
 	//  ) RETURNING id, target_profile_id, origin_profile_id, transaction_type, triggering_event, description, amount, balance_after, created_at
 	RecordProfilePointTransaction(ctx context.Context, arg RecordProfilePointTransactionParams) (*ProfilePointTransaction, error)
+	//RedeemCLILogin
+	//
+	//  WITH grant_row AS (
+	//   DELETE FROM cli_login l USING "session" s, "user" u
+	//   WHERE l.device_hash = $3 AND l.expires_at > now() AND l.approved_by = s.id
+	//     AND s.status = 'active' AND (s.expires_at IS NULL OR s.expires_at > now())
+	//     AND u.id = s.logged_in_user_id AND u.deleted_at IS NULL
+	//   RETURNING l.approved_by
+	//  )
+	//  INSERT INTO "session" (id, status, oauth_request_state, oauth_request_code_verifier, logged_in_user_id,
+	//   logged_in_at, last_activity_at, user_agent, expires_at, oauth_provider)
+	//  SELECT $1::char(26), 'active', '', '', logged_in_user_id, now(), now(), 'AYA CLI',
+	//   $2::timestamptz, 'cli' FROM grant_row JOIN "session" ON "session".id=grant_row.approved_by
+	RedeemCLILogin(ctx context.Context, arg RedeemCLILoginParams) (int64, error)
 	//RejectPendingAward
 	//
 	//  UPDATE "profile_point_pending_award"

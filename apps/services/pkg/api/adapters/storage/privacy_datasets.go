@@ -19,6 +19,7 @@ type privacyDataset struct {
 
 // secretColumns are never exported, whatever table they appear in.
 var secretColumns = []string{ //nolint:gochecknoglobals
+	"device_hash", "code_hash", "address_hash",
 	"auth_access_token",
 	"auth_refresh_token",
 	"oauth_access_token",
@@ -167,6 +168,7 @@ var privacyDatasets = []privacyDataset{ //nolint:gochecknoglobals
 		docQuery(`"profile_point_pending_award"`, `x.target_profile_id = $2`),
 	},
 	{"sessions", docQuery(`"session"`, `x.logged_in_user_id = $1`)},
+	{"cli_logins", docQuery(`"cli_login"`, `x.approved_by IN `+ownSessions, "approved_by")},
 	{"session_preferences", docQuery(`"session_preference"`, `x.session_id IN `+ownSessions)},
 	{
 		"audit_events",

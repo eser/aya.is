@@ -32,6 +32,9 @@ type Repository interface { //nolint:interfacebloat
 	SetUserIndividualProfileID(ctx context.Context, userID string, profileID string) error
 
 	CreateSession(ctx context.Context, session *Session) error
+	BeginCLI(ctx context.Context, device, code, address string) (bool, error)
+	ApproveCLI(ctx context.Context, code, session string) (bool, error)
+	RedeemCLI(ctx context.Context, device, id string, expiry time.Time) (bool, error)
 	GetSessionByID(ctx context.Context, id string) (*Session, error)
 	UpdateSessionLoggedInAt(ctx context.Context, id string, loggedInAt time.Time) error
 	UpdateSessionStatus(ctx context.Context, id string, status string) error

@@ -77,6 +77,14 @@ type Cache struct {
 	UpdatedAt time.Time             `db:"updated_at" json:"updated_at"`
 }
 
+type CliLogin struct {
+	DeviceHash  string         `db:"device_hash" json:"device_hash"`
+	CodeHash    string         `db:"code_hash" json:"code_hash"`
+	AddressHash string         `db:"address_hash" json:"address_hash"`
+	ApprovedBy  sql.NullString `db:"approved_by" json:"approved_by"`
+	ExpiresAt   time.Time      `db:"expires_at" json:"expires_at"`
+}
+
 type DiscussionComment struct {
 	ID            string         `db:"id" json:"id"`
 	ThreadID      string         `db:"thread_id" json:"thread_id"`

@@ -123,7 +123,8 @@ func Run( //nolint:funlen,maintidx // application route registration
 		profileService,
 		auditService,
 	)
-	RegisterHTTPRoutesForSessions( //nolint:contextcheck
+	registerCLIRoutes(routes, authService, userService) //nolint:contextcheck
+	RegisterHTTPRoutesForSessions(                      //nolint:contextcheck
 		routes,
 		logger,
 		authService,

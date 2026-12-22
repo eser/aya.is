@@ -77,6 +77,9 @@ func redactionSteps(
 
 		// ---- secrets and pure personal state: deleted -----------------------------------------------------
 		{
+			"CLI approvals", `DELETE FROM cli_login WHERE approved_by IN (SELECT id FROM "session" WHERE logged_in_user_id = $1)`, modeAlways, []any{userID},
+		},
+		{
 			"sessions",
 			`DELETE FROM "session" WHERE logged_in_user_id = $1`,
 			modeAlways,
