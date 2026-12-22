@@ -22,15 +22,26 @@ type Cursor struct {
 	Limit int
 }
 
-func NewCursor(limit int, offset *string) *Cursor {
+func boundedLimit(limit int) int32 {
 	if limit <= 0 {
-		limit = defaultLimit
+		return defaultLimit
 	}
 
-	limit = min(limit, maxLimit)
+	if limit > maxLimit {
+		return maxLimit
+	}
 
+	return int32(limit)
+}
+
+// PageLimit bounds the mutable limit before passing it to SQL.
+func (c *Cursor) PageLimit() int32 {
+	return boundedLimit(c.Limit)
+}
+
+func NewCursor(limit int, offset *string) *Cursor {
 	return &Cursor{
-		Limit:  limit,
+		Limit:  int(boundedLimit(limit)),
 		Offset: offset,
 		Seed:   "",
 

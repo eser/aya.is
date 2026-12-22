@@ -52,3 +52,14 @@ func TestNewCursorClampsLimit(t *testing.T) {
 		t.Errorf("NewCursor(5000).Limit = %d, want 100", got)
 	}
 }
+
+func TestPageLimitAfterMutation(t *testing.T) {
+	t.Parallel()
+
+	cursor := cursors.NewCursor(24, nil)
+	cursor.Limit = 5000
+
+	if got := cursor.PageLimit(); got != 100 {
+		t.Errorf("PageLimit() = %d, want 100", got)
+	}
+}

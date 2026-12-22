@@ -494,6 +494,7 @@ func (r *Repository) ListProfiles(
 		seed = time.Now().UTC().Format("2006-01-02")
 	}
 
+	pageLimit := cursor.PageLimit()
 	pageOffset := parsePageOffset(cursor)
 
 	rows, err := r.queries.ListProfiles(
@@ -503,7 +504,7 @@ func (r *Repository) ListProfiles(
 			FilterKind: vars.MapValueToNullString(cursor.Filters, "kind"),
 			FilterQ:    vars.MapValueToNullString(cursor.Filters, "q"),
 			Seed:       seed,
-			PageLimit:  int32(cursor.Limit),
+			PageLimit:  pageLimit,
 			PageOffset: pageOffset,
 		},
 	)
@@ -514,8 +515,8 @@ func (r *Repository) ListProfiles(
 	result := mapListProfileRows(rows)
 	wrappedResponse.Data = result
 
-	if len(result) == cursor.Limit && len(result) > 0 {
-		nextOffset := strconv.Itoa(int(pageOffset) + cursor.Limit)
+	if len(result) == int(pageLimit) && len(result) > 0 {
+		nextOffset := strconv.Itoa(int(pageOffset) + int(pageLimit))
 		wrappedResponse.CursorPtr = &nextOffset
 	}
 

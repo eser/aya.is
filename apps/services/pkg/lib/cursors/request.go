@@ -45,11 +45,11 @@ func getLimitFromString(str string) int {
 	}
 
 	val, err := strconv.Atoi(str)
-	if err != nil || val <= 0 {
+	if err != nil {
 		return defaultLimit
 	}
 
-	return min(val, maxLimit)
+	return int(boundedLimit(val))
 }
 
 func getSortFromString(str string) (string, string) {
