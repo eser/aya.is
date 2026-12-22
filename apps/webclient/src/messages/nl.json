@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Bestanden",
+    "Private files": "Privébestanden",
+    "No verified domain": "Verifieer een eigen domein om een site te ontwerpen.",
+    "Discard changes": "Niet-opgeslagen wijzigingen verwijderen?",
+    "Check files or reload": "Controleer paden en grootte. Kopieer je wijzigingen en herlaad als het concept is gewijzigd.",
+    "Saved": "Opgeslagen",
+    "Public folder only": "Alles in _site/ wordt gepubliceerd",
+    "Path": "Map/bestandsnaam",
+    "File": "Bestand",
+    "Folder": "Map",
+    "Add templates": "Sjablonen toevoegen",
+    "Upload": "Uploaden",
+    "Download": "Downloaden",
+    "Publish": "Publiceren",
+    "Unpublish": "Publicatie intrekken",
+    "Preview": "Voorbeeld"
+  },
   "Common": {
     "Coming soon": "Binnenkort beschikbaar",
     "Back": "Terug",

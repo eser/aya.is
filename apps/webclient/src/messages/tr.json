@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Dosyalar",
+    "Private files": "Kişisel dosyalar",
+    "No verified domain": "Site tasarlamak için özel bir alan adını doğrula.",
+    "Discard changes": "Kaydedilmemiş değişiklikler silinsin mi?",
+    "Check files or reload": "Yolları ve boyutu kontrol et. Taslak değiştiyse düzenlemelerini kopyalayıp sayfayı yenile.",
+    "Saved": "Kaydedildi",
+    "Public folder only": "Yayınladığında _site/ içindeki her şey herkese açılır",
+    "Path": "Klasör/dosya adı",
+    "File": "Dosya",
+    "Folder": "Klasör",
+    "Add templates": "Şablonları ekle",
+    "Upload": "Yükle",
+    "Download": "İndir",
+    "Publish": "Yayınla",
+    "Unpublish": "Yayından kaldır",
+    "Preview": "Önizleme"
+  },
   "Common": {
     "Coming soon": "Yakında",
     "Back": "Geri",

@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "파일",
+    "Private files": "비공개 파일",
+    "No verified domain": "사이트를 디자인하려면 맞춤 도메인을 인증하세요.",
+    "Discard changes": "저장하지 않은 변경 사항을 버릴까요?",
+    "Check files or reload": "경로와 크기를 확인하세요. 초안이 바뀌었다면 수정 내용을 복사하고 새로고침하세요.",
+    "Saved": "저장됨",
+    "Public folder only": "_site/ 안의 모든 항목이 공개됩니다",
+    "Path": "폴더/파일 이름",
+    "File": "파일",
+    "Folder": "폴더",
+    "Add templates": "템플릿 추가",
+    "Upload": "업로드",
+    "Download": "다운로드",
+    "Publish": "게시",
+    "Unpublish": "게시 취소",
+    "Preview": "미리보기"
+  },
   "Common": {
     "Coming soon": "곧 출시",
     "Back": "뒤로",

@@ -95,6 +95,16 @@ export const profileQueryOptions = (locale: string, slug: string) =>
     queryFn: () => backend.getProfile(locale, slug),
   });
 
+export const profileFilesQueryOptions = (locale: string, slug: string) =>
+  queryOptions({
+    queryKey: ["file-spaces", locale, slug],
+    queryFn: () => backend.loadFiles(locale, slug),
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+
 export const profileStoriesQueryOptions = (locale: string, slug: string) =>
   queryOptions({
     queryKey: ["profile-stories", locale, slug],

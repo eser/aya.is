@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "الملفات",
+    "Private files": "ملفات خاصة",
+    "No verified domain": "تحقّق من نطاق مخصص لتصميم موقع.",
+    "Discard changes": "هل تريد تجاهل التغييرات غير المحفوظة؟",
+    "Check files or reload": "تحقق من المسارات والحجم. إذا تغيرت المسودة، انسخ تعديلاتك وأعد التحميل.",
+    "Saved": "تم الحفظ",
+    "Public folder only": "سيُنشر كل ما في _site/",
+    "Path": "مجلد/اسم الملف",
+    "File": "ملف",
+    "Folder": "مجلد",
+    "Add templates": "إضافة قوالب",
+    "Upload": "رفع",
+    "Download": "تنزيل",
+    "Publish": "نشر",
+    "Unpublish": "إلغاء النشر",
+    "Preview": "معاينة"
+  },
   "Common": {
     "Coming soon": "قريباً",
     "Back": "رجوع",

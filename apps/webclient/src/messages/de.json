@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Dateien",
+    "Private files": "Private Dateien",
+    "No verified domain": "Bestätige eine eigene Domain, um eine Website zu gestalten.",
+    "Discard changes": "Ungespeicherte Änderungen verwerfen?",
+    "Check files or reload": "Pfade und Größe prüfen. Bei geändertem Entwurf Änderungen kopieren und neu laden.",
+    "Saved": "Gespeichert",
+    "Public folder only": "Alle Inhalte in _site/ werden veröffentlicht",
+    "Path": "Ordner/Dateiname",
+    "File": "Datei",
+    "Folder": "Ordner",
+    "Add templates": "Vorlagen hinzufügen",
+    "Upload": "Hochladen",
+    "Download": "Herunterladen",
+    "Publish": "Veröffentlichen",
+    "Unpublish": "Veröffentlichung aufheben",
+    "Preview": "Vorschau"
+  },
   "Common": {
     "Coming soon": "Demnächst",
     "Back": "Zurück",

@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "文件",
+    "Private files": "私人文件",
+    "No verified domain": "验证自定义域名以设计网站。",
+    "Discard changes": "放弃未保存的更改？",
+    "Check files or reload": "请检查路径和大小。如果草稿已更改，请复制修改内容并刷新。",
+    "Saved": "已保存",
+    "Public folder only": "将发布 _site/ 中的全部内容",
+    "Path": "文件夹/文件名",
+    "File": "文件",
+    "Folder": "文件夹",
+    "Add templates": "添加模板",
+    "Upload": "上传",
+    "Download": "下载",
+    "Publish": "发布",
+    "Unpublish": "取消发布",
+    "Preview": "预览"
+  },
   "Common": {
     "Coming soon": "即将推出",
     "Back": "返回",

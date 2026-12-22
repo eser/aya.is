@@ -60,6 +60,7 @@ import { Route as LocaleSlugQaIndexRouteImport } from './routes/$locale/$slug/qa
 import { Route as LocaleSlugSettingsIndexRouteImport } from './routes/$locale/$slug/settings/index'
 import { Route as LocaleSlugSettingsAccessRouteImport } from './routes/$locale/$slug/settings/access'
 import { Route as LocaleSlugSettingsBulletinsRouteImport } from './routes/$locale/$slug/settings/bulletins'
+import { Route as LocaleSlugSettingsFilesRouteImport } from './routes/$locale/$slug/settings/files'
 import { Route as LocaleSlugSettingsLinksRouteImport } from './routes/$locale/$slug/settings/links'
 import { Route as LocaleSlugSettingsPointsRouteImport } from './routes/$locale/$slug/settings/points'
 import { Route as LocaleSlugSettingsPrivacyRouteImport } from './routes/$locale/$slug/settings/privacy'
@@ -333,6 +334,11 @@ const LocaleSlugSettingsBulletinsRoute =
     path: '/bulletins',
     getParentRoute: () => LocaleSlugSettingsRouteRoute,
   } as any)
+const LocaleSlugSettingsFilesRoute = LocaleSlugSettingsFilesRouteImport.update({
+  id: '/files',
+  path: '/files',
+  getParentRoute: () => LocaleSlugSettingsRouteRoute,
+} as any)
 const LocaleSlugSettingsLinksRoute = LocaleSlugSettingsLinksRouteImport.update({
   id: '/links',
   path: '/links',
@@ -510,6 +516,7 @@ export interface FileRoutesByFullPath {
   '/$locale/$slug/members/referrals': typeof LocaleSlugMembersReferralsRoute
   '/$locale/$slug/settings/access': typeof LocaleSlugSettingsAccessRoute
   '/$locale/$slug/settings/bulletins': typeof LocaleSlugSettingsBulletinsRoute
+  '/$locale/$slug/settings/files': typeof LocaleSlugSettingsFilesRoute
   '/$locale/$slug/settings/links': typeof LocaleSlugSettingsLinksRoute
   '/$locale/$slug/settings/points': typeof LocaleSlugSettingsPointsRoute
   '/$locale/$slug/settings/privacy': typeof LocaleSlugSettingsPrivacyRoute
@@ -568,6 +575,7 @@ export interface FileRoutesByTo {
   '/$locale/$slug/members/referrals': typeof LocaleSlugMembersReferralsRoute
   '/$locale/$slug/settings/access': typeof LocaleSlugSettingsAccessRoute
   '/$locale/$slug/settings/bulletins': typeof LocaleSlugSettingsBulletinsRoute
+  '/$locale/$slug/settings/files': typeof LocaleSlugSettingsFilesRoute
   '/$locale/$slug/settings/links': typeof LocaleSlugSettingsLinksRoute
   '/$locale/$slug/settings/points': typeof LocaleSlugSettingsPointsRoute
   '/$locale/$slug/settings/privacy': typeof LocaleSlugSettingsPrivacyRoute
@@ -642,6 +650,7 @@ export interface FileRoutesById {
   '/$locale/$slug/members/referrals': typeof LocaleSlugMembersReferralsRoute
   '/$locale/$slug/settings/access': typeof LocaleSlugSettingsAccessRoute
   '/$locale/$slug/settings/bulletins': typeof LocaleSlugSettingsBulletinsRoute
+  '/$locale/$slug/settings/files': typeof LocaleSlugSettingsFilesRoute
   '/$locale/$slug/settings/links': typeof LocaleSlugSettingsLinksRoute
   '/$locale/$slug/settings/points': typeof LocaleSlugSettingsPointsRoute
   '/$locale/$slug/settings/privacy': typeof LocaleSlugSettingsPrivacyRoute
@@ -717,6 +726,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/members/referrals'
     | '/$locale/$slug/settings/access'
     | '/$locale/$slug/settings/bulletins'
+    | '/$locale/$slug/settings/files'
     | '/$locale/$slug/settings/links'
     | '/$locale/$slug/settings/points'
     | '/$locale/$slug/settings/privacy'
@@ -775,6 +785,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/members/referrals'
     | '/$locale/$slug/settings/access'
     | '/$locale/$slug/settings/bulletins'
+    | '/$locale/$slug/settings/files'
     | '/$locale/$slug/settings/links'
     | '/$locale/$slug/settings/points'
     | '/$locale/$slug/settings/privacy'
@@ -848,6 +859,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/members/referrals'
     | '/$locale/$slug/settings/access'
     | '/$locale/$slug/settings/bulletins'
+    | '/$locale/$slug/settings/files'
     | '/$locale/$slug/settings/links'
     | '/$locale/$slug/settings/points'
     | '/$locale/$slug/settings/privacy'
@@ -1226,6 +1238,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LocaleSlugSettingsBulletinsRouteImport
       parentRoute: typeof LocaleSlugSettingsRouteRoute
     }
+    '/$locale/$slug/settings/files': {
+      id: '/$locale/$slug/settings/files'
+      path: '/files'
+      fullPath: '/$locale/$slug/settings/files'
+      preLoaderRoute: typeof LocaleSlugSettingsFilesRouteImport
+      parentRoute: typeof LocaleSlugSettingsRouteRoute
+    }
     '/$locale/$slug/settings/links': {
       id: '/$locale/$slug/settings/links'
       path: '/links'
@@ -1433,6 +1452,7 @@ const LocaleSlugQaRouteRouteWithChildren =
 interface LocaleSlugSettingsRouteRouteChildren {
   LocaleSlugSettingsAccessRoute: typeof LocaleSlugSettingsAccessRoute
   LocaleSlugSettingsBulletinsRoute: typeof LocaleSlugSettingsBulletinsRoute
+  LocaleSlugSettingsFilesRoute: typeof LocaleSlugSettingsFilesRoute
   LocaleSlugSettingsLinksRoute: typeof LocaleSlugSettingsLinksRoute
   LocaleSlugSettingsPointsRoute: typeof LocaleSlugSettingsPointsRoute
   LocaleSlugSettingsPrivacyRoute: typeof LocaleSlugSettingsPrivacyRoute
@@ -1447,6 +1467,7 @@ const LocaleSlugSettingsRouteRouteChildren: LocaleSlugSettingsRouteRouteChildren
   {
     LocaleSlugSettingsAccessRoute: LocaleSlugSettingsAccessRoute,
     LocaleSlugSettingsBulletinsRoute: LocaleSlugSettingsBulletinsRoute,
+    LocaleSlugSettingsFilesRoute: LocaleSlugSettingsFilesRoute,
     LocaleSlugSettingsLinksRoute: LocaleSlugSettingsLinksRoute,
     LocaleSlugSettingsPointsRoute: LocaleSlugSettingsPointsRoute,
     LocaleSlugSettingsPrivacyRoute: LocaleSlugSettingsPrivacyRoute,

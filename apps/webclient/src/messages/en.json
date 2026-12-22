@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Files",
+    "Private files": "Private files",
+    "No verified domain": "Verify a custom domain to design a site.",
+    "Discard changes": "Discard unsaved changes?",
+    "Check files or reload": "Check paths and size. If the draft changed, copy your edits and reload.",
+    "Saved": "Saved",
+    "Public folder only": "Publishing shares everything in _site/",
+    "Path": "Folder/file name",
+    "File": "File",
+    "Folder": "Folder",
+    "Add templates": "Add templates",
+    "Upload": "Upload",
+    "Download": "Download",
+    "Publish": "Publish",
+    "Unpublish": "Unpublish",
+    "Preview": "Preview"
+  },
   "Common": {
     "Coming soon": "Coming soon",
     "Back": "Back",

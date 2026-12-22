@@ -1,0 +1,52 @@
+@reference "@/theme.css";
+.space {
+  @apply grid min-w-0 gap-4;
+  grid-template-columns: minmax(0, 1fr);
+}
+.space h2 {
+  @apply text-xl font-semibold;
+}
+.space legend {
+  @apply mb-2 text-sm text-muted-foreground;
+}
+.space pre {
+  @apply overflow-auto rounded-md bg-muted p-4 text-xs;
+  max-height: 20rem;
+}
+.space iframe {
+  @apply w-full rounded-md border bg-white;
+  height: 32rem;
+}
+.row {
+  @apply flex flex-wrap items-center gap-2;
+  overflow-wrap: anywhere;
+}
+.row input {
+  @apply min-w-40 flex-1;
+}
+.grid {
+  @apply grid min-w-0 items-start gap-4;
+  grid-template-columns: minmax(0, 1fr);
+}
+.list {
+  @apply grid max-h-64 overflow-y-auto text-sm;
+}
+.list button {
+  @apply rounded-md px-2 py-1.5 text-left hover:bg-muted;
+  overflow-wrap: anywhere;
+}
+.list button[aria-pressed="true"] {
+  @apply bg-muted font-medium;
+}
+.code {
+  @apply min-h-80 font-mono text-sm;
+  field-sizing: fixed;
+}
+@media (min-width: 60rem) {
+  .grid {
+    grid-template-columns: minmax(9rem, 1fr) minmax(0, 3fr);
+  }
+  .list {
+    @apply max-h-96;
+  }
+}

@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "File",
+    "Private files": "File privati",
+    "No verified domain": "Verifica un dominio personalizzato per creare un sito.",
+    "Discard changes": "Scartare le modifiche non salvate?",
+    "Check files or reload": "Controlla percorsi e dimensioni. Se la bozza è cambiata, copia le modifiche e ricarica.",
+    "Saved": "Salvato",
+    "Public folder only": "Viene pubblicato tutto il contenuto di _site/",
+    "Path": "Cartella/nome del file",
+    "File": "File",
+    "Folder": "Cartella",
+    "Add templates": "Aggiungi modelli",
+    "Upload": "Carica",
+    "Download": "Scarica",
+    "Publish": "Pubblica",
+    "Unpublish": "Ritira pubblicazione",
+    "Preview": "Anteprima"
+  },
   "Common": {
     "Coming soon": "Prossimamente",
     "Back": "Indietro",

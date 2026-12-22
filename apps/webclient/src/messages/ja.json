@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "ファイル",
+    "Private files": "非公開ファイル",
+    "No verified domain": "サイトを作成するには独自ドメインを認証してください。",
+    "Discard changes": "未保存の変更を破棄しますか？",
+    "Check files or reload": "パスとサイズを確認してください。下書きが変更された場合は編集内容をコピーして再読み込みしてください。",
+    "Saved": "保存しました",
+    "Public folder only": "_site/ 内のすべてが公開されます",
+    "Path": "フォルダー/ファイル名",
+    "File": "ファイル",
+    "Folder": "フォルダー",
+    "Add templates": "テンプレートを追加",
+    "Upload": "アップロード",
+    "Download": "ダウンロード",
+    "Publish": "公開",
+    "Unpublish": "公開停止",
+    "Preview": "プレビュー"
+  },
   "Common": {
     "Coming soon": "近日公開",
     "Back": "戻る",

@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Archivos",
+    "Private files": "Archivos privados",
+    "No verified domain": "Verifica un dominio propio para diseñar un sitio.",
+    "Discard changes": "¿Descartar cambios sin guardar?",
+    "Check files or reload": "Revisa las rutas y el tamaño. Si el borrador cambió, copia tus cambios y recarga.",
+    "Saved": "Guardado",
+    "Public folder only": "Se publica todo lo que esté en _site/",
+    "Path": "Carpeta/nombre de archivo",
+    "File": "Archivo",
+    "Folder": "Carpeta",
+    "Add templates": "Añadir plantillas",
+    "Upload": "Subir",
+    "Download": "Descargar",
+    "Publish": "Publicar",
+    "Unpublish": "Retirar publicación",
+    "Preview": "Vista previa"
+  },
   "Common": {
     "Coming soon": "Próximamente",
     "Back": "Volver",

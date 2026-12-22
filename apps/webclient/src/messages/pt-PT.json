@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Ficheiros",
+    "Private files": "Ficheiros privados",
+    "No verified domain": "Verifica um domínio próprio para criar um site.",
+    "Discard changes": "Descartar alterações por guardar?",
+    "Check files or reload": "Verifica os caminhos e o tamanho. Se o rascunho mudou, copia as alterações e recarrega.",
+    "Saved": "Guardado",
+    "Public folder only": "Tudo em _site/ será publicado",
+    "Path": "Pasta/nome do ficheiro",
+    "File": "Ficheiro",
+    "Folder": "Pasta",
+    "Add templates": "Adicionar modelos",
+    "Upload": "Carregar",
+    "Download": "Transferir",
+    "Publish": "Publicar",
+    "Unpublish": "Retirar publicação",
+    "Preview": "Pré-visualizar"
+  },
   "Common": {
     "Coming soon": "Em breve",
     "Back": "Voltar",

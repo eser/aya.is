@@ -1,4 +1,22 @@
 {
+  "Workspace": {
+    "Files": "Fichiers",
+    "Private files": "Fichiers privés",
+    "No verified domain": "Validez un domaine personnalisé pour concevoir un site.",
+    "Discard changes": "Abandonner les modifications non enregistrées ?",
+    "Check files or reload": "Vérifiez les chemins et la taille. Si le brouillon a changé, copiez vos modifications et rechargez.",
+    "Saved": "Enregistré",
+    "Public folder only": "Tout le contenu de _site/ sera publié",
+    "Path": "Dossier/nom du fichier",
+    "File": "Fichier",
+    "Folder": "Dossier",
+    "Add templates": "Ajouter des modèles",
+    "Upload": "Importer",
+    "Download": "Télécharger",
+    "Publish": "Publier",
+    "Unpublish": "Dépublier",
+    "Preview": "Aperçu"
+  },
   "Common": {
     "Coming soon": "Bientôt disponible",
     "Back": "Retour",
