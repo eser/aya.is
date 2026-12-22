@@ -133,6 +133,7 @@ import { autoTranslateStory } from "./stories/auto-translate-story";
 import { getPresignedURL } from "./uploads/get-presigned-url";
 import { uploadToPresignedURL } from "./uploads/upload-to-presigned-url";
 import { removeUpload } from "./uploads/remove-upload";
+import { approveCLI } from "./sessions/approve-cli";
 import { getCurrentSession } from "./sessions/get-current-session";
 import { createSession } from "./sessions/create-session";
 import { getSessionCurrent } from "./sessions/get-session-current";
@@ -226,6 +227,7 @@ export type {
 
 // Backend API facade
 export const backend = {
+  approveCLI,
   loadFiles,
   saveFiles,
   publishedSite,

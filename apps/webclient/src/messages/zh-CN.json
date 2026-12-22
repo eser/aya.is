@@ -1,4 +1,13 @@
 {
+  "CLI": {
+    "Connect": "连接 AYA CLI",
+    "Connected": "终端已连接",
+    "Code": "终端验证码",
+    "Warning": "此终端将获得你账户的全部权限。仅输入自己发起登录时生成的验证码。请勿使用他人发送的验证码。",
+    "Approve": "允许完全访问",
+    "Approved": "已批准。请返回终端。",
+    "Invalid": "验证码无效、已使用或已过期。请检查登录状态并重试。"
+  },
   "Workspace": {
     "Files": "文件",
     "Private files": "私人文件",

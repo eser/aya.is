@@ -1,4 +1,13 @@
 {
+  "CLI": {
+    "Connect": "AYA CLI bağlantısı",
+    "Connected": "Terminal bağlandı",
+    "Code": "Terminal kodu",
+    "Warning": "Bu terminal hesabındaki tüm işlemleri yapabilecek. Yalnızca kendi terminalinde gördüğün kodu gir.",
+    "Approve": "Tam erişime izin ver",
+    "Approved": "Bu sekmeyi kapatıp terminalden devam edebilirsin.",
+    "Invalid": "Kod geçersiz, kullanılmış veya süresi dolmuş. Oturumunu kontrol edip tekrar dene."
+  },
   "Workspace": {
     "Files": "Dosyalar",
     "Private files": "Kişisel dosyalar",

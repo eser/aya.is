@@ -36,6 +36,7 @@ import { Route as LocaleAdminPointsRouteRouteImport } from './routes/$locale/adm
 import { Route as LocaleAdminWorkersRouteRouteImport } from './routes/$locale/admin/workers/route'
 import { Route as LocaleArticlesIndexRouteImport } from './routes/$locale/articles/index'
 import { Route as LocaleArticlesNewRouteImport } from './routes/$locale/articles/new'
+import { Route as LocaleAuthCliRouteImport } from './routes/$locale/auth/cli'
 import { Route as LocaleContentsIndexRouteImport } from './routes/$locale/contents/index'
 import { Route as LocaleContentsNewRouteImport } from './routes/$locale/contents/new'
 import { Route as LocaleElementsIndexRouteImport } from './routes/$locale/elements/index'
@@ -207,6 +208,11 @@ const LocaleArticlesIndexRoute = LocaleArticlesIndexRouteImport.update({
 const LocaleArticlesNewRoute = LocaleArticlesNewRouteImport.update({
   id: '/articles/new',
   path: '/articles/new',
+  getParentRoute: () => LocaleRouteRoute,
+} as any)
+const LocaleAuthCliRoute = LocaleAuthCliRouteImport.update({
+  id: '/auth/cli',
+  path: '/auth/cli',
   getParentRoute: () => LocaleRouteRoute,
 } as any)
 const LocaleContentsIndexRoute = LocaleContentsIndexRouteImport.update({
@@ -492,6 +498,7 @@ export interface FileRoutesByFullPath {
   '/$locale/$slug/links': typeof LocaleSlugLinksRoute
   '/$locale/activities/new': typeof LocaleActivitiesNewRoute
   '/$locale/articles/new': typeof LocaleArticlesNewRoute
+  '/$locale/auth/cli': typeof LocaleAuthCliRoute
   '/$locale/contents/new': typeof LocaleContentsNewRoute
   '/$locale/elements/new': typeof LocaleElementsNewRoute
   '/$locale/news/new': typeof LocaleNewsNewRoute
@@ -553,6 +560,7 @@ export interface FileRoutesByTo {
   '/$locale/$slug/links': typeof LocaleSlugLinksRoute
   '/$locale/activities/new': typeof LocaleActivitiesNewRoute
   '/$locale/articles/new': typeof LocaleArticlesNewRoute
+  '/$locale/auth/cli': typeof LocaleAuthCliRoute
   '/$locale/contents/new': typeof LocaleContentsNewRoute
   '/$locale/elements/new': typeof LocaleElementsNewRoute
   '/$locale/news/new': typeof LocaleNewsNewRoute
@@ -626,6 +634,7 @@ export interface FileRoutesById {
   '/$locale/$slug/links': typeof LocaleSlugLinksRoute
   '/$locale/activities/new': typeof LocaleActivitiesNewRoute
   '/$locale/articles/new': typeof LocaleArticlesNewRoute
+  '/$locale/auth/cli': typeof LocaleAuthCliRoute
   '/$locale/contents/new': typeof LocaleContentsNewRoute
   '/$locale/elements/new': typeof LocaleElementsNewRoute
   '/$locale/news/new': typeof LocaleNewsNewRoute
@@ -702,6 +711,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/links'
     | '/$locale/activities/new'
     | '/$locale/articles/new'
+    | '/$locale/auth/cli'
     | '/$locale/contents/new'
     | '/$locale/elements/new'
     | '/$locale/news/new'
@@ -763,6 +773,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/links'
     | '/$locale/activities/new'
     | '/$locale/articles/new'
+    | '/$locale/auth/cli'
     | '/$locale/contents/new'
     | '/$locale/elements/new'
     | '/$locale/news/new'
@@ -835,6 +846,7 @@ export interface FileRouteTypes {
     | '/$locale/$slug/links'
     | '/$locale/activities/new'
     | '/$locale/articles/new'
+    | '/$locale/auth/cli'
     | '/$locale/contents/new'
     | '/$locale/elements/new'
     | '/$locale/news/new'
@@ -1068,6 +1080,13 @@ declare module '@tanstack/react-router' {
       path: '/articles/new'
       fullPath: '/$locale/articles/new'
       preLoaderRoute: typeof LocaleArticlesNewRouteImport
+      parentRoute: typeof LocaleRouteRoute
+    }
+    '/$locale/auth/cli': {
+      id: '/$locale/auth/cli'
+      path: '/auth/cli'
+      fullPath: '/$locale/auth/cli'
+      preLoaderRoute: typeof LocaleAuthCliRouteImport
       parentRoute: typeof LocaleRouteRoute
     }
     '/$locale/contents/': {
@@ -1680,6 +1699,7 @@ interface LocaleRouteRouteChildren {
   LocaleMailboxRoute: typeof LocaleMailboxRoute
   LocaleIndexRoute: typeof LocaleIndexRoute
   LocaleArticlesNewRoute: typeof LocaleArticlesNewRoute
+  LocaleAuthCliRoute: typeof LocaleAuthCliRoute
   LocaleContentsNewRoute: typeof LocaleContentsNewRoute
   LocaleNewsNewRoute: typeof LocaleNewsNewRoute
   LocaleProductsNewRoute: typeof LocaleProductsNewRoute
@@ -1701,6 +1721,7 @@ const LocaleRouteRouteChildren: LocaleRouteRouteChildren = {
   LocaleMailboxRoute: LocaleMailboxRoute,
   LocaleIndexRoute: LocaleIndexRoute,
   LocaleArticlesNewRoute: LocaleArticlesNewRoute,
+  LocaleAuthCliRoute: LocaleAuthCliRoute,
   LocaleContentsNewRoute: LocaleContentsNewRoute,
   LocaleNewsNewRoute: LocaleNewsNewRoute,
   LocaleProductsNewRoute: LocaleProductsNewRoute,

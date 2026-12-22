@@ -1,4 +1,13 @@
 {
+  "CLI": {
+    "Connect": "Collega AYA CLI",
+    "Connected": "Terminale collegato",
+    "Code": "Codice del terminale",
+    "Warning": "Questo terminale avrà pieno accesso al tuo account. Inserisci solo il codice di un accesso avviato da te. Non usare codici inviati da altri.",
+    "Approve": "Consenti accesso completo",
+    "Approved": "Approvato. Torna al terminale.",
+    "Invalid": "Codice non valido, usato o scaduto. Controlla la sessione e riprova."
+  },
   "Workspace": {
     "Files": "File",
     "Private files": "File privati",
