@@ -137,3 +137,8 @@ test("formatDateTimeRange - output never contains runtime-specific spaces (hydra
     expect(formatDateTimeRange(start, end, locale)).not.toMatch(/[\u2009\u202f\u00a0]/);
   }
 });
+
+test("publication days agree across server and browser time zones", () => {
+  expect(formatDateString("2026-02-24T22:56:46Z", "tr", "UTC")).toBe("24 Şub 2026");
+  expect(formatDateString("2026-02-24T22:56:46Z", "tr", "Europe/Istanbul")).toBe("25 Şub 2026");
+});

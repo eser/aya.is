@@ -26,11 +26,12 @@ export function formatDateLong(date: Date, locale: string): string {
 /**
  * Format date in short format (e.g., "Jan 28, 2026")
  */
-export function formatDateShort(date: Date, locale: string): string {
+export function formatDateShort(date: Date, locale: string, timeZone?: string): string {
   return normalizeSpaces(
     date.toLocaleDateString(locale, {
       year: "numeric",
       month: "short",
+      timeZone,
       day: "numeric",
     }),
   );
@@ -132,12 +133,12 @@ export function formatTimeString(dateString: string | null, locale: string): str
 /**
  * Format date from string (returns empty string if null)
  */
-export function formatDateString(dateString: string | null, locale: string): string {
+export function formatDateString(dateString: string | null, locale: string, timeZone?: string): string {
   if (dateString === null) {
     return "";
   }
 
-  return formatDateShort(new Date(dateString), locale);
+  return formatDateShort(new Date(dateString), locale, timeZone);
 }
 
 /**

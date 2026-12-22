@@ -104,7 +104,7 @@ function StoryMeta(props: { story: StoryCardData; locale: string }) {
             const KindIcon = storyKindIcons[props.story.kind];
             return KindIcon !== undefined ? <KindIcon className="size-3.5" /> : null;
           })()}
-          <time dateTime={dateStr}>{formatDateString(dateStr, props.locale)}</time>
+          <time dateTime={dateStr}>{formatDateString(dateStr, props.locale, "UTC")}</time>
         </span>
       )}
       {props.story.author_profile !== null && <span className={styles.author}>{props.story.author_profile.title}</span>}
