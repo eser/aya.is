@@ -1,6 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { useRef } from "react";
-import { flushSync } from "react-dom";
+import { transitionTheme } from "@/lib/theme-transition";
 import { Monitor, Moon, SunMedium } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -22,28 +22,8 @@ export function ModeToggle() {
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const animatedSetTheme = (newTheme: Theme) => {
-    const triggerEl = triggerRef.current;
-
-    // Graceful fallback: instant switch when API is unavailable or motion is reduced
-    if (
-      triggerEl === null ||
-      typeof document.startViewTransition !== "function" ||
-      globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
-    ) {
+    transitionTheme(triggerRef.current, () => {
       setTheme(newTheme);
-      return;
-    }
-
-    // Calculate circle origin from toggle button center
-    const { top, left, width, height } = triggerEl.getBoundingClientRect();
-    const x = left + width / 2;
-    const y = top + height / 2;
-    const endRadius = Math.hypot(Math.max(x, globalThis.innerWidth - x), Math.max(y, globalThis.innerHeight - y));
-
-    const transition = document.startViewTransition(() => {
-      flushSync(() => {
-        setTheme(newTheme);
-      });
       // Apply theme class synchronously — useEffect won't fire within flushSync
       const root = document.documentElement;
       root.classList.remove("light", "dark");
@@ -54,19 +34,6 @@ export function ModeToggle() {
             : "light"
           : newTheme;
       root.classList.add(resolved);
-    });
-
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${endRadius}px at ${x}px ${y}px)`],
-        },
-        {
-          duration: 500,
-          easing: "ease-in-out",
-          pseudoElement: "::view-transition-new(root)",
-        },
-      );
     });
   };
 

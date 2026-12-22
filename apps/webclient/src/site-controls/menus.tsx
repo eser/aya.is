@@ -1,4 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { useRef } from "react";
+import { transitionTheme } from "@/lib/theme-transition";
 import { createRoot } from "react-dom/client";
 import { ChevronDown, Sun, Moon, Monitor } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -25,6 +27,7 @@ function MenuControl(props: {
   theme: Theme;
   setTheme: (theme: Theme) => void;
 }) {
+  const trigger = useRef<HTMLButtonElement>(null);
   const language = props.kind === "language";
   const Icon = themes[props.theme];
   const label = labels[props.kind];
@@ -37,13 +40,20 @@ function MenuControl(props: {
       else parts.splice(1, 0, value);
       url.pathname = parts.join("/");
       location.assign(url.href);
-    } else if (!language && (value === "light" || value === "dark" || value === "system")) props.setTheme(value);
+    } else if (!language && (value === "light" || value === "dark" || value === "system")) {
+      transitionTheme(trigger.current, () => props.setTheme(value));
+      if (root.hasAttribute("data-aya-persist-theme")) {
+        // A 204 saves the host cookie without replacing the document or changing its URL.
+        location.replace(themePath + value);
+      }
+    }
   };
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger
         render={
           <Button
+            ref={trigger}
             className="aya-trigger"
             variant="ghost"
             size="sm"
@@ -88,12 +98,6 @@ function render(theme: Theme) {
 }
 function changeTheme(theme: Theme) {
   root.dataset.theme = theme;
-  if (root.hasAttribute("data-aya-persist-theme")) {
-    const url = new URL(location.href);
-    url.pathname = themePath + theme + url.pathname;
-    location.replace(url.href);
-    return;
-  }
   render(theme);
 }
 const menus = mounts.map((node) => {

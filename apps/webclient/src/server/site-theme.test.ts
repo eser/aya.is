@@ -1,6 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { describe, expect, it } from "vitest";
-import { cleanThemeLink, currentSiteTheme, siteThemeRedirect } from "./site-theme";
+import { cleanThemeLink, currentSiteTheme, siteThemeResponse } from "./site-theme";
 import { renderWebsite } from "../lib/website";
 
 function visit(path: string, cookie = "") {
@@ -8,10 +8,11 @@ function visit(path: string, cookie = "") {
 }
 
 describe("custom site theme", () => {
-  it.each(["light", "dark"])("sets a persistent host-only %s preference and returns to a clean path", async (mode) => {
-    const result = siteThemeRedirect(visit("/aya-site-theme/" + mode + "/tr/stories/test?ref=a"));
-    expect(result?.status).toBe(303);
-    expect(result?.headers.get("location")).toBe("/tr/stories/test?ref=a");
+  it.each(["light", "dark"])("sets a persistent host-only %s preference without navigating", async (mode) => {
+    const result = siteThemeResponse(visit("/aya-site-theme/" + mode));
+    expect(result?.status).toBe(204);
+    expect(result?.headers.has("location")).toBe(false);
+    expect(result?.body).toBeNull();
     const cookie = result?.headers.get("set-cookie") ?? "";
     expect(cookie).toBe("__Host-aya-site-theme=" + mode + "; Max-Age=31536000; Path=/; Secure; HttpOnly; SameSite=Lax");
     const theme = currentSiteTheme(visit("/en/cv", "other=1; " + cookie.split(";")[0]));
@@ -24,8 +25,8 @@ describe("custom site theme", () => {
     expect(html).not.toContain("?theme=");
   });
   it("clears the cookie on system and ignores unknown values", () => {
-    const result = siteThemeRedirect(visit("/aya-site-theme/system/"));
-    expect(result?.headers.get("location")).toBe("/");
+    const result = siteThemeResponse(visit("/aya-site-theme/system"));
+    expect(result?.status).toBe(204);
     expect(result?.headers.get("set-cookie")).toContain("Max-Age=0;");
     expect(currentSiteTheme(visit("/"))).toBe("system");
     expect(currentSiteTheme(visit("/", "__Host-aya-site-theme=untrusted"))).toBe("system");
@@ -39,7 +40,7 @@ describe("custom site theme", () => {
   it.each(["dark//outside.example", "blue/en", "dark/tr/%2F%2Foutside", "dark/tr/settings/edit"])(
     "rejects invalid selection or location %s",
     (value) => {
-      const result = siteThemeRedirect(visit("/aya-site-theme/" + value));
+      const result = siteThemeResponse(visit("/aya-site-theme/" + value));
       expect(result?.status).toBe(400);
       expect(result?.headers.has("set-cookie")).toBe(false);
     },

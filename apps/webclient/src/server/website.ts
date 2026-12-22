@@ -1,5 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
-import { cleanThemeLink, currentSiteTheme, siteThemeRedirect } from "./site-theme";
+import { cleanThemeLink, currentSiteTheme, siteThemeResponse } from "./site-theme";
 import process from "node:process";
 import { isValidLocale } from "@/config";
 import { renderWebsite } from "@/lib/website";
@@ -7,8 +7,8 @@ import { backend } from "@/modules/backend/backend";
 
 export async function websiteResponse(request: Request, domain: string, slug: string, locale: string, parts: string[]) {
   const { method } = request;
-  const redirect = siteThemeRedirect(request);
-  if (redirect !== null) return redirect;
+  const preference = siteThemeResponse(request);
+  if (preference !== null) return preference;
   if (
     (method !== "GET" && method !== "HEAD") ||
     !isValidLocale(locale) ||

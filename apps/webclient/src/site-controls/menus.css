@@ -80,3 +80,9 @@
 :root[data-theme="system"] {
   color-scheme: light dark;
 }
+
+:root[data-theme]::view-transition-old(root),
+:root[data-theme]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
