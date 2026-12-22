@@ -20,6 +20,16 @@ Project-specific configuration and quick reference. For detailed rules, see `.ag
 | Open questions, handoffs | `enrichment`, `handoff`     |
 | Skill maintenance        | `eser-rules-manager`        |
 
+## Git authorship and privacy
+
+- Commit or push only when the owner explicitly requests that action. A request to commit does not authorize a push.
+- Authorship belongs to the people directing the work. Preserve their Git identities. Never credit an agent, model,
+  tool or harness as author, committer or co-author.
+- Use a one-line conventional commit message without a body or trailers. Omit tool attribution such as
+  `Co-Authored-By: Agent` and private metadata such as `Session-Id`, session URLs, prompts and harness logs.
+- Check staged changes and the proposed message before committing. Before pushing, inspect the outgoing commits,
+  including author and committer fields and any trailers added by hooks. Keep the same metadata out of pull requests.
+
 ## Browsing
 
 Use the `mcp__claude-in-chrome__*` tools to browse and to check a change in the real browser. Chrome DevTools
