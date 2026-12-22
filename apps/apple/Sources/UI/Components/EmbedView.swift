@@ -77,12 +77,8 @@ struct YouTubeEmbedView: View {
         self.videoID = videoID
         self._player = State(initialValue: YouTubePlayer(
             source: .video(id: videoID),
-            configuration: .init(
-                fullscreenMode: .system,
-                autoPlay: false,
-                showControls: true,
-                loopEnabled: false
-            )
+            parameters: .init(autoPlay: false, loopEnabled: false, showControls: true),
+            configuration: .init(fullscreenMode: .system)
         ))
     }
 

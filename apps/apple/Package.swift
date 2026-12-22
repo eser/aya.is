@@ -13,7 +13,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/pointfreeco/swift-snapshot-testing", from: "1.17.0"),
-        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit", from: "1.9.0"),
+        .package(url: "https://github.com/SvenTiigi/YouTubePlayerKit", from: "2.0.5"),
     ],
     targets: [
         .target(
