@@ -21,7 +21,7 @@ export default defineConfig({
       // speedy-router* entries of `optimizeDeps.include` together with the speedy-router* dependencies to switch back.
       "@tanstack/react-router": "speedy-router",
       "@tanstack/router-core": "speedy-router-core",
-      "@tanstack/history": "speedy-router-history",
+      "@tanstack/history": fileURLToPath(new URL("./src/lib/speedy-history.ts", import.meta.url)),
     },
   },
   ssr: {

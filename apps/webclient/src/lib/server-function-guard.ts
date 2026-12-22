@@ -15,8 +15,7 @@ type HeaderReader = { get(name: string): string | null };
  * Reflected XSS in server-function responses (CVE-2026-102989, fixed in @tanstack/react-start 1.168.60 and
  * @tanstack/start-server-core 1.169.39) is triggered by a crafted link a victim opens in the browser. A link
  * navigation cannot set custom headers, so requiring the Start client's header, and refusing document
- * navigations outright, closes that path without changing the pinned TanStack set. Remove this guard once the
- * set is updated to the patched versions.
+ * navigations outright, provides an independent check alongside Start's response validation.
  */
 export function isBlockedServerFunctionRequest(
   pathname: string,

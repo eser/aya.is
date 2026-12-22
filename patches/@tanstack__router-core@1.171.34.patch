@@ -1,0 +1,11 @@
+diff --git a/package.json b/package.json
+--- a/package.json
++++ b/package.json
+@@ -25,2 +25,7 @@
+   "exports": {
++    "./utils.js": "./dist/esm/utils.js",
++    "./ssr/serializer/RawStream.js": "./dist/esm/ssr/serializer/RawStream.js",
++    "./ssr/serializer/RawStreamRPCPlugin.js": "./dist/esm/ssr/serializer/RawStreamRPCPlugin.js",
++    "./ssr/serializer/seroval-plugins.js": "./dist/esm/ssr/serializer/seroval-plugins.js",
++    "./ssr/serializer/makeSerovalPlugin.js": "./dist/esm/ssr/serializer/makeSerovalPlugin.js",
+     ".": {

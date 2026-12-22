@@ -1,0 +1,38 @@
+diff --git a/dist/index.js b/dist/index.js
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -1 +1,2 @@
++export { isPromise } from "aya-start-core/utils.js";
+ import { TSR_DEFERRED_PROMISE, defer } from "./defer.js";
+diff --git a/dist/ssr/client.js b/dist/ssr/client.js
+--- a/dist/ssr/client.js
++++ b/dist/ssr/client.js
+@@ -1 +1,4 @@
++export { createRawStreamDeserializePlugin } from "aya-start-core/ssr/serializer/RawStreamRPCPlugin.js";
++export { defaultSerovalDeserializerPlugins, createDefaultSerovalPlugins } from "aya-start-core/ssr/serializer/seroval-plugins.js";
++export { makeSerovalPlugin } from "aya-start-core/ssr/serializer/makeSerovalPlugin.js";
+ import { hydrate } from "../load-hydrate.js";
+diff --git a/dist/ssr/server.js b/dist/ssr/server.js
+--- a/dist/ssr/server.js
++++ b/dist/ssr/server.js
+@@ -1 +1,3 @@
++export { createRawStreamRPCPlugin } from "aya-start-core/ssr/serializer/RawStreamRPCPlugin.js";
++export { defaultSerovalDeserializerPlugins } from "aya-start-core/ssr/serializer/seroval-plugins.js";
+ import { attachRouterServerSsrUtils, getNormalizedURL, getOrigin } from "./ssr-server.js";
+diff --git a/dist/ssr/serializer/raw-stream.js b/dist/ssr/serializer/raw-stream.js
+--- a/dist/ssr/serializer/raw-stream.js
++++ b/dist/ssr/serializer/raw-stream.js
+@@ -1 +1,2 @@
++import { RawStream } from "aya-start-core/ssr/serializer/RawStream.js";
+ import { createPlugin, createStream } from "seroval";
+@@ -15,10 +16,2 @@
+ */
+-var RawStream = class {
+-	stream;
+-	hint;
+-	constructor(stream, options) {
+-		this.stream = stream;
+-		this.hint = options?.hint ?? "binary";
+-	}
+-};
+ var BufferCtor = globalThis.Buffer;

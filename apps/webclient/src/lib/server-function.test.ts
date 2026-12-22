@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-// Exercise the actual installed backport, even when the app middleware is absent.
+// Exercise the actual installed handler, even when the app middleware is absent.
 // Resolve through React Start so the tests follow the same pnpm dependency graph.
 const start = createRequire(import.meta.resolve("@tanstack/react-start/package.json"));
 const core = start.resolve("@tanstack/start-server-core/package.json");
@@ -14,6 +14,11 @@ const { runWithStartContext } = (await import(join(storage, "dist/esm/index.js")
   runWithStartContext: (context: object, fn: () => Promise<unknown>) => Promise<unknown>;
 };
 const { toJSON } = fromCore("seroval") as { toJSON: (value: unknown) => unknown };
+// Exercise the same runtime modules as Vite without loading the application plugins.
+vi.doMock("@tanstack/router-core", () => import("speedy-router-core"));
+vi.doMock("@tanstack/router-core/ssr/server", () => import("speedy-router-core/ssr/server"));
+vi.doMock("@tanstack/router-core/ssr/client", () => import("speedy-router-core/ssr/client"));
+vi.doMock("@tanstack/history", () => import("./speedy-history"));
 const action = vi.fn<(input: unknown) => unknown>();
 vi.doMock(join(esm, "getServerFnById.js"), () => ({ getServerFnById: () => action }));
 
@@ -31,7 +36,7 @@ const serve = requestHandler((request) =>
   ),
 );
 
-describe("TanStack Start server function backport (CVE-2026-102989)", () => {
+describe("TanStack Start server functions (CVE-2026-102989)", () => {
   it("uses the registered method and public fields for a deserialized function", async () => {
     const { ServerFunctionSerializationAdapter } = (await import(
       join(esm, "serializer/ServerFunctionSerializationAdapter.js")
