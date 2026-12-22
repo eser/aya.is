@@ -63,6 +63,7 @@
     "Bulletins": "النشرات"
   },
   "Layout": {
+    "Skip to content": "تخطَّ إلى المحتوى",
     "Homepage": "الصفحة الرئيسية",
     "Elements": "العناصر",
     "Products": "المنتجات",
@@ -107,6 +108,7 @@
     "Submitting...": "جارٍ الإرسال..."
   },
   "Search": {
+    "Search the site or choose a command": "ابحث في الموقع أو اختر أمرًا",
     "General search": "بحث عام",
     "Search": "بحث",
     "Profile search...": "بحث في الملفات الشخصية...",

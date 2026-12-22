@@ -63,6 +63,7 @@
     "Bulletins": "Рассылки"
   },
   "Layout": {
+    "Skip to content": "Перейти к содержимому",
     "Homepage": "Главная страница",
     "Elements": "Элементы",
     "Products": "Продукты",
@@ -107,6 +108,7 @@
     "Submitting...": "Отправка..."
   },
   "Search": {
+    "Search the site or choose a command": "Найдите что-нибудь на сайте или выберите команду",
     "General search": "Общий поиск",
     "Search": "Поиск",
     "Profile search...": "Поиск профиля...",

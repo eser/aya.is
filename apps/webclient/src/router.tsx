@@ -2,6 +2,7 @@
 import { QueryClient } from "@tanstack/react-query";
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
+import { getRouterI18n } from "@/modules/i18n/i18n";
 import { routeTree } from "./routeTree.gen";
 import { DEFAULT_LOCALE, isValidLocale, predefinedSlugs, siteConfig, SUPPORTED_LOCALES } from "@/config";
 
@@ -119,7 +120,7 @@ function parseAcceptLanguageSync(header: string): SupportedLocaleCode | null {
 
 // Create a new router instance (per-request on server, singleton on client)
 export async function getRouter() {
-  const requestContext = await getRequestContext();
+  const [requestContext, i18n] = await Promise.all([getRequestContext(), getRouterI18n()]);
 
   const queryClient = new QueryClient({
     defaultOptions: {
@@ -140,7 +141,7 @@ export async function getRouter() {
 
   const router = createRouter({
     routeTree,
-    context: { requestContext, queryClient },
+    context: { requestContext, queryClient, i18n },
     defaultPreload: "intent",
     scrollRestoration: true,
 

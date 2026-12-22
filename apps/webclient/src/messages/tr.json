@@ -63,6 +63,7 @@
     "Bulletins": "Bültenler"
   },
   "Layout": {
+    "Skip to content": "İçeriğe atla",
     "Homepage": "Ana Sayfa",
     "Elements": "Bileşenler",
     "Products": "Üretimler",
@@ -107,6 +108,7 @@
     "Submitting...": "Gönderiliyor..."
   },
   "Search": {
+    "Search the site or choose a command": "Sitede ara veya bir komut seç",
     "General search": "Genel arama",
     "Search": "Arama",
     "Profile search...": "Profil arama...",

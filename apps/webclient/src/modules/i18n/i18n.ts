@@ -64,14 +64,17 @@ const dateFormatters: Record<string, (value: Date, locale: string) => string> = 
   relative: (value, locale) => formatRelativeTime(value, locale),
 };
 
-i18n
+const ready = i18n
   .use(loadResources)
   .use(initReactI18next)
   .init({
     fallbackLng: FALLBACK_LOCALE,
     supportedLngs: [...SUPPORTED_LOCALES],
     debug: false,
-    lng: DEFAULT_LOCALE, // Default language
+    lng:
+      typeof document !== "undefined" && isValidLocale(document.documentElement.lang)
+        ? document.documentElement.lang
+        : DEFAULT_LOCALE,
 
     interpolation: {
       escapeValue: false, // React already escapes values
@@ -95,6 +98,13 @@ for (const [name, formatDate] of Object.entries(dateFormatters)) {
 }
 
 export default i18n;
+
+// Each SSR router owns its language. Only the loaded translation resources are shared.
+// On the client, finish loading the server-rendered language before React hydrates.
+export async function getRouterI18n() {
+  await ready;
+  return import.meta.env.SSR ? i18n.cloneInstance() : i18n;
+}
 
 // Helper to change locale: updates i18n language, document dir/lang, and persistence cookie
 export function changeLocale(locale: string, isCustomDomain: boolean, navigate: ReturnType<typeof useNavigate>): void {

@@ -63,6 +63,7 @@
     "Bulletins": "뉴스레터"
   },
   "Layout": {
+    "Skip to content": "본문으로 건너뛰기",
     "Homepage": "홈페이지",
     "Elements": "요소",
     "Products": "제품",
@@ -107,6 +108,7 @@
     "Submitting...": "제출 중..."
   },
   "Search": {
+    "Search the site or choose a command": "사이트를 검색하거나 명령을 선택하세요",
     "General search": "일반 검색",
     "Search": "검색",
     "Profile search...": "프로필 검색...",

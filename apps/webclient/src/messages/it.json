@@ -63,6 +63,7 @@
     "Bulletins": "Bollettini"
   },
   "Layout": {
+    "Skip to content": "Vai al contenuto",
     "Homepage": "Pagina iniziale",
     "Elements": "Elementi",
     "Products": "Prodotti",
@@ -107,6 +108,7 @@
     "Submitting...": "Invio in corso..."
   },
   "Search": {
+    "Search the site or choose a command": "Cerca nel sito o scegli un comando",
     "General search": "Ricerca generale",
     "Search": "Cerca",
     "Profile search...": "Ricerca profilo...",

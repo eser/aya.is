@@ -18,7 +18,6 @@ import { liveNowQueryOptions, storiesQueryOptions } from "@/modules/backend/quer
 import { QueryError } from "@/components/query-error";
 import { LiveNowSection } from "@/components/live-now/live-now";
 import { HomeCta } from "@/components/widgets/home-cta";
-import { getI18nInstance } from "@/routes/__root";
 import styles from "./-home.module.css";
 
 const MAX_STORIES = 20;
@@ -32,7 +31,7 @@ type GroupedStories = {
 export const Route = createFileRoute("/$locale/")({
   loader: async ({ params, context }) => {
     const { locale } = params;
-    const i18nInstance = getI18nInstance();
+    const i18nInstance = context.i18n;
     await i18nInstance.loadLanguages(locale);
     const t = i18nInstance.getFixedT(locale);
     const introText = t("Home.IntroText");

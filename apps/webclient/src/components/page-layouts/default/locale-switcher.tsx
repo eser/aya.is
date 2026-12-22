@@ -1,4 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { type SupportedLocaleCode, supportedLocales } from "@/config";
 import { useNavigation } from "@/modules/navigation/navigation-context";
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 
 export function LocaleSwitcher() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const location = useLocation();
   const { locale: currentLocaleCode, localeData, isCustomDomain } = useNavigation();
@@ -37,8 +39,7 @@ export function LocaleSwitcher() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={(props) => (
-          <Button {...props} variant="outline" size="sm" aria-label="Change locale">
-            <span className="sr-only">Currently selected:</span>
+          <Button {...props} variant="outline" size="sm" aria-label={`${t("Layout.Language")} · ${localeData.name}`}>
             {localeData.flag} {localeData.name}
           </Button>
         )}

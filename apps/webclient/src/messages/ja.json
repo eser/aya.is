@@ -63,6 +63,7 @@
     "Bulletins": "ブレティン"
   },
   "Layout": {
+    "Skip to content": "コンテンツに移動",
     "Homepage": "ホームページ",
     "Elements": "要素",
     "Products": "製品",
@@ -107,6 +108,7 @@
     "Submitting...": "送信中..."
   },
   "Search": {
+    "Search the site or choose a command": "サイト内を検索するか、コマンドを選択してください",
     "General search": "一般検索",
     "Search": "検索",
     "Profile search...": "プロフィール検索...",

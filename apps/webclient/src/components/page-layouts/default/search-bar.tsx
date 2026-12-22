@@ -260,8 +260,18 @@ export function SearchBar() {
           <span className="text-xs">&#8984;</span>K
         </kbd>
       </Button>
-      <CommandDialog open={open} onOpenChange={setOpen}>
-        <CommandInput placeholder={t("Search.General search")} value={searchQuery} onValueChange={setSearchQuery} />
+      <CommandDialog
+        title={t("Search.General search")}
+        description={t("Search.Search the site or choose a command")}
+        open={open}
+        onOpenChange={setOpen}
+      >
+        <CommandInput
+          aria-label={t("Search.General search")}
+          placeholder={t("Search.General search")}
+          value={searchQuery}
+          onValueChange={setSearchQuery}
+        />
         <CommandList>
           <CommandEmpty>{t("Search.No results found.")}</CommandEmpty>
           {/* Dynamic search results */}

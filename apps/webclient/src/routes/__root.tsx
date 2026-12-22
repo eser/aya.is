@@ -25,28 +25,8 @@ import "@/styles.css";
 type MyRouterContext = {
   requestContext: RequestContext | undefined;
   queryClient: QueryClient;
+  i18n: I18nType;
 };
-
-// SSR: per-request i18n clone to avoid singleton race conditions between concurrent requests.
-// Client: always uses the singleton (safe — one request at a time).
-// Using a module-scoped variable instead of router context because i18n instances
-// are not JSON-serializable (methods, event emitters) and would break TanStack Router's hydration.
-let ssrI18nInstance: I18nType | null = null;
-
-/**
- * Returns the correct i18n instance for the current context:
- * - SSR: the per-request clone (locale-aware, isolated from concurrent requests)
- * - Client: the singleton (safe — one request at a time)
- *
- * Route loaders should use this instead of importing `i18next` directly,
- * because the singleton may not have the correct locale loaded during SSR.
- */
-export function getI18nInstance(): I18nType {
-  if (import.meta.env.SSR && ssrI18nInstance !== null) {
-    return ssrI18nInstance;
-  }
-  return i18n;
-}
 
 // Detect navigation state from URL, host, and request context
 function detectNavigationState(
@@ -85,15 +65,8 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   beforeLoad: async ({ context, location }) => {
     const { locale } = parseLocaleFromPath(location.pathname);
 
-    if (locale !== null && isValidLocale(locale)) {
-      if (import.meta.env.SSR) {
-        // Server: clone to isolate concurrent SSR requests
-        ssrI18nInstance = i18n.cloneInstance({ lng: locale });
-        await ssrI18nInstance.loadLanguages(locale);
-      } else if (i18n.language !== locale) {
-        // Client: safe to mutate singleton (one request at a time)
-        await i18n.changeLanguage(locale);
-      }
+    if (locale !== null && context.i18n.language !== locale) {
+      await context.i18n.changeLanguage(locale);
     }
 
     // inflightGetRequests is a server-only dedup cache (Map of Promises) that is not serializable,
@@ -121,7 +94,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 function RootComponent() {
   const routerState = useRouterState();
   const pathname = routerState.location.pathname;
-  const { requestContext } = Route.useRouteContext();
+  const { requestContext, i18n: i18nInstance } = Route.useRouteContext();
 
   // Get host from window on client side
   const host = typeof window !== "undefined" ? globalThis.location.host : undefined;
@@ -131,9 +104,6 @@ function RootComponent() {
 
   // Register WebMCP tools for AI agents (no-op if API unavailable)
   useWebMCP(navigationState.locale, navigationState.isCustomDomain);
-
-  // SSR uses the per-request clone; client uses the singleton
-  const i18nInstance = import.meta.env.SSR && ssrI18nInstance !== null ? ssrI18nInstance : i18n;
 
   return (
     <I18nextProvider i18n={i18nInstance}>
@@ -188,6 +158,8 @@ interface RootDocumentProps {
 function RootDocument(props: Readonly<RootDocumentProps>) {
   const { children, locale = DEFAULT_LOCALE, dir = "ltr", requestContext } = props;
 
+  const { t } = useTranslation();
+
   // Resolve SSR theme class for flicker-free rendering
   const ssrTheme = requestContext?.ssrTheme;
   let ssrThemeClass: string | undefined;
@@ -230,7 +202,7 @@ globalThis.__REQUEST_CONTEXT__ = ${JSON.stringify(requestContext ?? null)
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:top-4 focus:left-4 focus:bg-background focus:text-foreground focus:px-4 focus:py-2 focus:rounded-md focus:shadow-md"
         >
-          Skip to content
+          {t("Layout.Skip to content")}
         </a>
         {children}
         <EasterEgg />

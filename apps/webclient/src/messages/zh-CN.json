@@ -63,6 +63,7 @@
     "Bulletins": "通讯"
   },
   "Layout": {
+    "Skip to content": "跳至正文",
     "Homepage": "首页",
     "Elements": "元素",
     "Products": "产品",
@@ -107,6 +108,7 @@
     "Submitting...": "提交中..."
   },
   "Search": {
+    "Search the site or choose a command": "搜索网站或选择命令",
     "General search": "常规搜索",
     "Search": "搜索",
     "Profile search...": "个人资料搜索...",

@@ -63,6 +63,7 @@
     "Bulletins": "Bulletins"
   },
   "Layout": {
+    "Skip to content": "Ga naar de inhoud",
     "Homepage": "Startpagina",
     "Elements": "Elementen",
     "Products": "Producten",
@@ -107,6 +108,7 @@
     "Submitting...": "Verzenden..."
   },
   "Search": {
+    "Search the site or choose a command": "Doorzoek de site of kies een opdracht",
     "General search": "Algemeen zoeken",
     "Search": "Zoeken",
     "Profile search...": "Profiel zoeken...",
