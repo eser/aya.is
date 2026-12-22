@@ -37,6 +37,7 @@ import (
 	bulletinbiz "github.com/eser/aya.is/services/pkg/api/business/bulletin"
 	"github.com/eser/aya.is/services/pkg/api/business/discussions"
 	"github.com/eser/aya.is/services/pkg/api/business/events"
+	"github.com/eser/aya.is/services/pkg/api/business/files"
 	"github.com/eser/aya.is/services/pkg/api/business/linksync"
 	"github.com/eser/aya.is/services/pkg/api/business/mailbox"
 	"github.com/eser/aya.is/services/pkg/api/business/privacy"
@@ -124,6 +125,7 @@ type AppContext struct {
 	BulletinService            *bulletinbiz.Service
 	StorySummarizer            *aiadapter.StorySummarizer
 	PrivacyService             *privacy.Service
+	FileService                *files.Service
 
 	// Infrastructure
 	WebserverSyncer profiles.WebserverSyncer
@@ -662,6 +664,7 @@ func (a *AppContext) Init(ctx context.Context) error { //nolint:funlen,gocognit,
 			slog.Int("channels", len(bulletinChannels)))
 	}
 
+	a.FileService = files.NewService(a.Repository)
 	a.initPrivacy(ctx, exportStorage)
 
 	// ----------------------------------------------------

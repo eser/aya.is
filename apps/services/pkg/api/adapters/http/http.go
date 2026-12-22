@@ -18,6 +18,7 @@ import (
 	bulletinbiz "github.com/eser/aya.is/services/pkg/api/business/bulletin"
 	"github.com/eser/aya.is/services/pkg/api/business/discussions"
 	"github.com/eser/aya.is/services/pkg/api/business/events"
+	"github.com/eser/aya.is/services/pkg/api/business/files"
 	"github.com/eser/aya.is/services/pkg/api/business/mailbox"
 	"github.com/eser/aya.is/services/pkg/api/business/privacy"
 	"github.com/eser/aya.is/services/pkg/api/business/profile_points"
@@ -42,7 +43,7 @@ type TelegramProviders struct {
 	WebhookSecret string
 }
 
-func Run( //nolint:funlen
+func Run( //nolint:funlen,maintidx // application route registration
 	ctx context.Context,
 	baseURI string,
 	config *httpfx.Config,
@@ -71,6 +72,7 @@ func Run( //nolint:funlen
 	auditService *events.AuditService,
 	bulletinService *bulletinbiz.Service,
 	privacyService *privacy.Service,
+	fileService *files.Service,
 ) (func(), error) {
 	httpfx.SetDiscloseErrors(discloseErrors)
 
@@ -91,7 +93,14 @@ func Run( //nolint:funlen
 	routes.Use(middlewares.MetricsMiddleware(httpService.InnerMetrics)) //nolint:contextcheck
 
 	// mcp adapter (must be registered before OPTIONS wildcard to avoid pattern conflict)
-	mcpadapter.RegisterMCPRoutes(routes, profileService, storyService, storySeriesService)
+	mcpadapter.RegisterMCPRoutes(
+		routes,
+		profileService,
+		storyService,
+		storySeriesService,
+		fileService,
+		fileCaller(authService, userService),
+	)
 
 	// Global OPTIONS handler for preflight requests
 	routes.Route("OPTIONS /{path...}", func(ctx *httpfx.Context) httpfx.Result {
@@ -149,6 +158,12 @@ func Run( //nolint:funlen
 		aiModels,
 		bulletinService,
 		auditService,
+	)
+	registerFileRoutes( //nolint:contextcheck
+		routes,
+		authService,
+		userService,
+		fileService,
 	)
 	RegisterHTTPRoutesForPrivacy( //nolint:contextcheck
 		routes,

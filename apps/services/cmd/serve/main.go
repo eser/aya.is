@@ -72,6 +72,7 @@ func startHTTPServer(process *processfx.Process, appContext *appcontext.AppConte
 			appContext.AuditService,
 			appContext.BulletinService,
 			appContext.PrivacyService,
+			appContext.FileService,
 		)
 		if err != nil {
 			appContext.Logger.ErrorContext(
