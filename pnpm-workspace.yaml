@@ -38,6 +38,10 @@ overrides:
 # router-devtools-core 1.168.1 reads router._cache as a Map (.values(), .size), but speedy-router-core keeps it as a plain
 # object, so the devtools panel threw "cache.values is not a function". The patch accepts both shapes. Drop it once
 # speedy-router-core exposes a Map or the devtools stop reading the private field.
+#
+# Backport GHSA-qx66-fv34-fjm8 from start-server-core 1.169.39 to the speedy-router compatible release.
+# Remove when react-start >=1.168.60 and start-server-core >=1.169.39 can be used together.
 patchedDependencies:
   "@tanstack/router-devtools-core@1.168.1": patches/@tanstack__router-devtools-core@1.168.1.patch
   "@tanstack/router-ssr-query-core@1.169.1": patches/@tanstack__router-ssr-query-core@1.169.1.patch
+  "@tanstack/start-server-core@1.169.29": patches/@tanstack__start-server-core@1.169.29.patch

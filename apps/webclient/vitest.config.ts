@@ -10,6 +10,8 @@ export default defineConfig({
     }),
   ],
   test: {
+    // Let the security regression tests replace Start’s build-time server function resolver.
+    server: { deps: { inline: ["@tanstack/start-server-core"] } },
     include: ["src/**/*.test.ts"],
     environment: "node",
   },

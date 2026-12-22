@@ -1,0 +1,296 @@
+diff --git a/src/server-functions-handler.ts b/src/server-functions-handler.ts
+--- a/src/server-functions-handler.ts
++++ b/src/server-functions-handler.ts
+@@ -142,10 +142,7 @@
+           const payload: any = payloadParam
+             ? parsePayload(JSON.parse(payloadParam))
+             : {}
+-          payload.context = safeObjectMerge(payload.context, context)
+-          payload.method = methodUpper
+-          // Send it through!
+-          return await action(payload)
++          return await action({ data: payload?.data, context: safeObjectMerge(payload?.context, context), method: methodUpper })
+         }
+ 
+         let jsonPayload
+@@ -154,18 +151,16 @@
+         }
+ 
+         const payload = jsonPayload ? parsePayload(jsonPayload) : {}
+-        payload.context = safeObjectMerge(payload.context, context)
+-        payload.method = methodUpper
+-        return await action(payload)
++        return await action({ data: payload?.data, context: safeObjectMerge(payload?.context, context), method: methodUpper })
+       })()
+ 
+-      const unwrapped = res.result || res.error
++      const unwrapped = res.error !== undefined ? res.error : res.result
+ 
+       if (isNotFound(res)) {
+         res = isNotFoundResponse(res)
+       }
+ 
+-      if (!isServerFn) {
++      if (!isServerFn && (unwrapped instanceof Response || unwrapped === null || typeof unwrapped !== 'object')) {
+         return unwrapped
+       }
+ 
+@@ -420,12 +415,10 @@
+ 
+ function isNotFoundResponse(error: any) {
+   const { headers, ...rest } = error
+-
+-  return new Response(JSON.stringify(rest), {
++  const response = new Response(JSON.stringify(rest), {
+     status: 404,
+-    headers: {
+-      'Content-Type': 'application/json',
+-      ...(headers || {}),
+-    },
++    headers,
+   })
++  response.headers.set('Content-Type', 'application/json')
++  return response
+ }
+diff --git a/src/request-response.ts b/src/request-response.ts
+--- a/src/request-response.ts
++++ b/src/request-response.ts
+@@ -65,8 +65,12 @@
+ 
+ type MaybePromise<T> = T | Promise<T>
+ 
+-function isPromiseLike<T>(value: MaybePromise<T>): value is Promise<T> {
+-  return typeof (value as Promise<T>).then === 'function'
++function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
++  return (
++    (typeof value === 'object' || typeof value === 'function') &&
++    value !== null &&
++    typeof (value as PromiseLike<unknown>).then === 'function'
++  )
+ }
+ 
+ function getSetCookieValues(headers: Headers): Array<string> {
+@@ -98,24 +102,43 @@
+   }
+ }
+ 
+-function attachResponseHeaders<T>(
+-  value: MaybePromise<T>,
++function finalizeResponse(value: unknown, event: H3Event): Response {
++  const response = ensureResponse(value)
++  mergeEventResponseHeaders(response, event)
++  return response
++}
++
++function finalizeMaybeResponse(
++  value: unknown,
+   event: H3Event,
+-): MaybePromise<T> {
++): MaybePromise<Response> {
+   if (isPromiseLike(value)) {
+-    return value.then((resolved) => {
+-      if (resolved instanceof Response) {
+-        mergeEventResponseHeaders(resolved, event)
+-      }
+-      return resolved
+-    })
+-  }
+-
++    return Promise.resolve(value).then(
++      (resolved) => finalizeResponse(resolved, event),
++      (error) => finalizeResponse(handleResponseError(error), event),
++    )
++  }
++
++  return finalizeResponse(value, event)
++}
++
++function ensureResponse(value: unknown): Response {
+   if (value instanceof Response) {
+-    mergeEventResponseHeaders(value, event)
+-  }
+-
+-  return value
++    return value
++  }
++
++  return new Response('Internal Server Error', { status: 500 })
++}
++
++function handleResponseError(error: unknown): Response {
++  if (error instanceof Response) {
++    return error
++  }
++  if (error instanceof Error) {
++    throw error
++  }
++
++  return new Response('Internal Server Error', { status: 500 })
+ }
+ 
+ export function requestHandler<TRegister = unknown>(
+@@ -135,10 +158,15 @@
+       throw error
+     }
+ 
+-    const response = eventStorage.run({ h3Event }, () =>
+-      handler(request, requestOpts),
+-    )
+-    return h3_toResponse(attachResponseHeaders(response, h3Event), h3Event)
++    let response: unknown
++    try {
++      response = eventStorage.run({ h3Event }, () =>
++        handler(request, requestOpts),
++      )
++    } catch (error) {
++      response = handleResponseError(error)
++    }
++    return h3_toResponse(finalizeMaybeResponse(response, h3Event), h3Event)
+   }
+ }
+ 
+diff --git a/src/serializer/ServerFunctionSerializationAdapter.ts b/src/serializer/ServerFunctionSerializationAdapter.ts
+--- a/src/serializer/ServerFunctionSerializationAdapter.ts
++++ b/src/serializer/ServerFunctionSerializationAdapter.ts
+@@ -18,7 +18,17 @@
+       // to another server function), it originates from the client and must be
+       // validated the same way as direct HTTP calls to server functions.
+       const serverFn = await getServerFnById(functionId, { origin: 'client' })
+-      const result = await serverFn(opts ?? {}, signal)
++      const result = await serverFn(
++        {
++          data: opts?.data,
++          context: opts?.context,
++          method: serverFn.method ?? 'GET',
++        },
++        signal,
++      )
++      if (result.error !== undefined) {
++        throw result.error
++      }
+       return result.result
+     }
+     return fn as never
+diff --git a/dist/esm/server-functions-handler.js b/dist/esm/server-functions-handler.js
+--- a/dist/esm/server-functions-handler.js
++++ b/dist/esm/server-functions-handler.js
+@@ -50,20 +50,16 @@
+ 					const payloadParam = url.searchParams.get("payload");
+ 					if (payloadParam && payloadParam.length > MAX_PAYLOAD_SIZE) throw new Error("Payload too large");
+ 					const payload = payloadParam ? parsePayload(JSON.parse(payloadParam)) : {};
+-					payload.context = safeObjectMerge(payload.context, context);
+-					payload.method = methodUpper;
+-					return await action(payload);
++					return await action({ data: payload?.data, context: safeObjectMerge(payload?.context, context), method: methodUpper });
+ 				}
+ 				let jsonPayload;
+ 				if (contentType?.includes("application/json")) jsonPayload = await request.json();
+ 				const payload = jsonPayload ? parsePayload(jsonPayload) : {};
+-				payload.context = safeObjectMerge(payload.context, context);
+-				payload.method = methodUpper;
+-				return await action(payload);
++				return await action({ data: payload?.data, context: safeObjectMerge(payload?.context, context), method: methodUpper });
+ 			})();
+-			const unwrapped = res.result || res.error;
++			const unwrapped = res.error !== undefined ? res.error : res.result;
+ 			if (isNotFound(res)) res = isNotFoundResponse(res);
+-			if (!isServerFn) return unwrapped;
++			if (!isServerFn && (unwrapped instanceof Response || unwrapped === null || typeof unwrapped !== 'object')) return unwrapped;
+ 			if (unwrapped instanceof Response) {
+ 				if (isRedirect(unwrapped)) return unwrapped;
+ 				unwrapped.headers.set(X_TSS_RAW_RESPONSE, "true");
+@@ -202,13 +198,12 @@
+ };
+ function isNotFoundResponse(error) {
+ 	const { headers, ...rest } = error;
+-	return new Response(JSON.stringify(rest), {
++	const response = new Response(JSON.stringify(rest), {
+ 		status: 404,
+-		headers: {
+-			"Content-Type": "application/json",
+-			...headers || {}
+-		}
++		headers
+ 	});
++	response.headers.set("Content-Type", "application/json");
++	return response;
+ }
+ //#endregion
+ export { handleServerAction };
+diff --git a/dist/esm/request-response.js b/dist/esm/request-response.js
+--- a/dist/esm/request-response.js
++++ b/dist/esm/request-response.js
+@@ -6,7 +6,7 @@
+ if (!globalObj[GLOBAL_EVENT_STORAGE_KEY]) globalObj[GLOBAL_EVENT_STORAGE_KEY] = new AsyncLocalStorage();
+ var eventStorage = globalObj[GLOBAL_EVENT_STORAGE_KEY];
+ function isPromiseLike(value) {
+-	return typeof value.then === "function";
++	return (typeof value === "object" || typeof value === "function") && value !== null && typeof value.then === "function";
+ }
+ function getSetCookieValues(headers) {
+ 	const headersWithSetCookie = headers;
+@@ -23,13 +23,23 @@
+ 	for (const cookie of responseSetCookies) response.headers.append("set-cookie", cookie);
+ 	for (const cookie of eventSetCookies) response.headers.append("set-cookie", cookie);
+ }
+-function attachResponseHeaders(value, event) {
+-	if (isPromiseLike(value)) return value.then((resolved) => {
+-		if (resolved instanceof Response) mergeEventResponseHeaders(resolved, event);
+-		return resolved;
+-	});
+-	if (value instanceof Response) mergeEventResponseHeaders(value, event);
+-	return value;
++function finalizeResponse(value, event) {
++	const response = ensureResponse(value);
++	mergeEventResponseHeaders(response, event);
++	return response;
++}
++function finalizeMaybeResponse(value, event) {
++	if (isPromiseLike(value)) return Promise.resolve(value).then((resolved) => finalizeResponse(resolved, event), (error) => finalizeResponse(handleResponseError(error), event));
++	return finalizeResponse(value, event);
++}
++function ensureResponse(value) {
++	if (value instanceof Response) return value;
++	return new Response("Internal Server Error", { status: 500 });
++}
++function handleResponseError(error) {
++	if (error instanceof Response) return error;
++	if (error instanceof Error) throw error;
++	return new Response("Internal Server Error", { status: 500 });
+ }
+ function requestHandler(handler) {
+ 	return (request, requestOpts) => {
+@@ -43,7 +53,13 @@
+ 			});
+ 			throw error;
+ 		}
+-		return toResponse(attachResponseHeaders(eventStorage.run({ h3Event }, () => handler(request, requestOpts)), h3Event), h3Event);
++		let response;
++		try {
++			response = eventStorage.run({ h3Event }, () => handler(request, requestOpts));
++		} catch (error) {
++			response = handleResponseError(error);
++		}
++		return toResponse(finalizeMaybeResponse(response, h3Event), h3Event);
+ 	};
+ }
+ function getH3Event() {
+diff --git a/dist/esm/serializer/ServerFunctionSerializationAdapter.js b/dist/esm/serializer/ServerFunctionSerializationAdapter.js
+--- a/dist/esm/serializer/ServerFunctionSerializationAdapter.js
++++ b/dist/esm/serializer/ServerFunctionSerializationAdapter.js
+@@ -12,7 +12,14 @@
+ 	toSerializable: ({ serverFnMeta }) => ({ functionId: serverFnMeta.id }),
+ 	fromSerializable: ({ functionId }) => {
+ 		const fn = async (opts, signal) => {
+-			return (await (await getServerFnById(functionId, { origin: "client" }))(opts ?? {}, signal)).result;
++			const serverFn = await getServerFnById(functionId, { origin: "client" });
++			const result = await serverFn({
++				data: opts?.data,
++				context: opts?.context,
++				method: serverFn.method ?? "GET"
++			}, signal);
++			if (result.error !== void 0) throw result.error;
++			return result.result;
+ 		};
+ 		return fn;
+ 	}
