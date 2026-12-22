@@ -118,7 +118,7 @@ function RootComponent() {
               defaultTheme="system"
               storageKey="vite-ui-theme"
               locale={navigationState.locale}
-              enableServerSync
+              enableServerSync={!navigationState.isCustomDomain}
             >
               <LocaleSynchronizer />
               <Outlet />

@@ -1,6 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { getBackendUri } from "@/config.ts";
-import { getAuthToken } from "../fetcher.ts";
+import { publicBrowser, getAuthToken } from "../fetcher.ts";
 import type { SessionCurrentResponse } from "./types.ts";
 
 /**
@@ -11,6 +11,7 @@ import type { SessionCurrentResponse } from "./types.ts";
  * This is the primary session initialization call on app mount.
  */
 export async function getSessionCurrent(locale: string): Promise<SessionCurrentResponse> {
+  if (publicBrowser()) return { authenticated: false };
   const backendUri = getBackendUri();
   const authToken = getAuthToken();
   const headers: Record<string, string> = {

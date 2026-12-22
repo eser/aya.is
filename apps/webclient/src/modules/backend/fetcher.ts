@@ -1,4 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { isMainDomain } from "@/shared";
 import { getBackendUri } from "@/config.ts";
 import type { Result } from "./types.ts";
 
@@ -27,12 +28,16 @@ function isBrowserEnvironment(): boolean {
   return typeof globalThis !== "undefined" && typeof globalThis.document !== "undefined";
 }
 
+export function publicBrowser() {
+  return isBrowserEnvironment() && !isMainDomain(globalThis.location.hostname);
+}
+
 /**
  * Retrieve auth token from localStorage
  * Returns null when running server-side or if no token exists
  */
 export function getAuthToken(): string | null {
-  if (!isBrowserEnvironment()) {
+  if (!isBrowserEnvironment() || publicBrowser()) {
     return null;
   }
   return globalThis.localStorage.getItem(AUTH_TOKEN_KEY);
@@ -43,7 +48,7 @@ export function getAuthToken(): string | null {
  * Silently skips when running server-side
  */
 export function setAuthToken(token: string, expiresAt: number): void {
-  if (!isBrowserEnvironment()) {
+  if (!isBrowserEnvironment() || publicBrowser()) {
     return;
   }
   globalThis.localStorage.setItem(AUTH_TOKEN_KEY, token);
@@ -68,7 +73,7 @@ export function clearAuthData(): void {
  * Triggers proactive refresh to avoid mid-request token expiration
  */
 export function isTokenExpiringSoon(): boolean {
-  if (!isBrowserEnvironment()) {
+  if (!isBrowserEnvironment() || publicBrowser()) {
     return false;
   }
 
@@ -116,7 +121,7 @@ export async function refreshTokenRequest(locale: string): Promise<{ token: stri
           "Content-Type": "application/json",
           Authorization: `Bearer ${currentToken}`,
         },
-        credentials: "include",
+        credentials: publicBrowser() ? "omit" : "include",
       });
 
       if (!response.ok) {
@@ -148,15 +153,10 @@ export async function refreshTokenRequest(locale: string): Promise<{ token: stri
   return null;
 }
 
-/**
- * Build fetch options with credentials always included.
- * The session cookie (aya_session) is the primary auth mechanism,
- * so credentials must always be sent for cross-origin requests.
- */
 function buildFetchOptions(requestInit: RequestInit, headers: HeadersInit): RequestInit {
   return {
     ...requestInit,
-    credentials: "include",
+    credentials: publicBrowser() ? "omit" : "include",
     headers: {
       ...headers,
       ...(requestInit.headers ?? {}),
@@ -354,7 +354,7 @@ export async function uploadFetcher<T>(locale: string, relativePath: string, for
 
   const uploadOptions: RequestInit = {
     method: "POST",
-    credentials: "include",
+    credentials: publicBrowser() ? "omit" : "include",
     headers,
     body: formData,
   };

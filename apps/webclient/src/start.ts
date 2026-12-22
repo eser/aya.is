@@ -3,6 +3,8 @@ import process from "node:process";
 import { createMiddleware, createStart } from "@tanstack/react-start";
 import { getRequestHeader } from "@tanstack/react-start/server";
 import type { RequestContext } from "@/request-context";
+import { publicCookies, publicRoute } from "./lib/public-domain";
+import { isMainDomain } from "./shared";
 import { predefinedSlugs } from "@/config";
 import { DEFAULT_SERVER_FN_BASE, isBlockedServerFunctionRequest } from "@/lib/server-function-guard";
 import { getDomainConfiguration } from "./server/domain-configurations";
@@ -39,36 +41,33 @@ const serverFunctionGuardMiddleware = createMiddleware().server(({ request, next
 const customDomainMiddleware = createMiddleware().server(async ({ request, next }) => {
   const url = new URL(request.url);
 
-  // Skip static assets and internal paths - pass through directly
-  // Note: .md files are NOT skipped - they need path rewriting for custom domains
+  const hostHeader = (getRequestHeader("host") ?? url.host).split(":")[0].toLowerCase();
+  const forwardedHost = getRequestHeader("x-forwarded-host")?.split(",")[0].trim().split(":")[0].toLowerCase();
+  const hostname = process.env.CUSTOM_DOMAIN ?? hostHeader;
+  if (process.env.CUSTOM_DOMAIN === undefined && forwardedHost !== undefined && forwardedHost !== hostHeader)
+    return new Response(null, { status: 421 });
+  const main = isMainDomain(hostname);
   if (
-    url.pathname.startsWith("/_") ||
-    url.pathname.startsWith("/api/") ||
-    url.pathname.startsWith("/assets/") ||
-    (url.pathname.includes(".") && !url.pathname.endsWith(".md") && !url.pathname.endsWith(".txt"))
-  ) {
+    main &&
+    (url.pathname.startsWith("/_") ||
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/assets/") ||
+      (url.pathname.includes(".") && !url.pathname.endsWith(".md") && !url.pathname.endsWith(".txt")))
+  )
     return next();
-  }
-
-  const forwardedHost = getRequestHeader("x-forwarded-host")?.split(":")[0];
-  const hostHeader = getRequestHeader("host")?.split(":")[0];
-  const hostFromHeaders = forwardedHost ?? hostHeader ?? url.hostname;
-  const hostname = process.env.CUSTOM_DOMAIN ?? hostFromHeaders;
-
-  // console.log("forwardedHost", forwardedHost);
-  // console.log("hostHeader", hostHeader);
-  // console.log("url.hostname", url.hostname);
-  // console.log("hostname", hostname);
-
+  if (!main && !publicRoute(url.pathname, request.method)) return new Response(null, { status: 404 });
   // Get domain configuration (static or from backend)
   const domainConfiguration = await getDomainConfiguration(hostname);
 
+  if (domainConfiguration.type === "not-configured") return new Response(null, { status: 404 });
   const originalPathParts = url.pathname.split("/").filter(Boolean);
   const pathParts = [...originalPathParts];
   if (domainConfiguration.type === "custom-domain") {
     if (
-      process.env.CUSTOM_DOMAIN === hostname ||
-      (hostHeader === hostname && !["aya.is", "www.aya.is"].includes(hostname.toLowerCase()))
+      !isMainDomain(hostHeader) &&
+      hostHeader !== "aya.is" &&
+      !hostHeader.endsWith(".aya.is") &&
+      hostHeader === hostname
     ) {
       const { websiteResponse } = await import("./server/website");
       const response = await websiteResponse(
@@ -96,7 +95,8 @@ const customDomainMiddleware = createMiddleware().server(async ({ request, next 
   }
 
   // Parse site_theme cookie for SSR theme rendering
-  const cookieHeader = request.headers.get("cookie") ?? undefined;
+  const cookies = request.headers.get("cookie") ?? undefined;
+  const cookieHeader = main ? cookies : publicCookies(cookies);
   let ssrTheme: string | undefined;
   if (cookieHeader !== undefined) {
     const themeMatch = cookieHeader.match(/(?:^|;\s*)site_theme=([^;]+)/);

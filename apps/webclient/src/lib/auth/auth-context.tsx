@@ -4,8 +4,9 @@ import { getSessionCurrent } from "@/modules/backend/backend";
 import type { SessionPreferences } from "@/modules/backend/types";
 import type { AccessibleProfile } from "@/modules/backend/backend";
 import { getCurrentLocale } from "@/modules/i18n/i18n";
-import { getBackendUri } from "@/config";
+import { siteConfig, getBackendUri } from "@/config";
 import {
+  publicBrowser,
   clearAuthData,
   getAuthToken,
   isTokenExpiringSoon,
@@ -68,6 +69,11 @@ export function AuthProvider(props: AuthProviderProps) {
   });
 
   const initAuth = React.useCallback(async () => {
+    if (publicBrowser()) {
+      clearAuthData();
+      setState((prev) => ({ ...prev, isLoading: false }));
+      return;
+    }
     // SSR check
     if (typeof window === "undefined" || !globalThis.localStorage) {
       setState((prev) => ({ ...prev, isLoading: false }));
@@ -168,9 +174,9 @@ export function AuthProvider(props: AuthProviderProps) {
     const backendUri = getBackendUri();
 
     // Build the callback URL using URL API to avoid double-encoding
-    const origin = globalThis.location !== undefined ? globalThis.location.origin : "";
+    const origin = publicBrowser() ? new URL(siteConfig.host).origin : globalThis.location.origin;
     const callbackUrlObj = new URL(`${origin}/auth/callback`);
-    callbackUrlObj.searchParams.set("redirect", redirectUri ?? `/${locale}`);
+    callbackUrlObj.searchParams.set("redirect", publicBrowser() ? `/${locale}` : (redirectUri ?? `/${locale}`));
 
     const loginUrlObj = new URL(`${backendUri}/${locale}/auth/${provider}/login`);
     loginUrlObj.searchParams.set("redirect_uri", callbackUrlObj.toString());

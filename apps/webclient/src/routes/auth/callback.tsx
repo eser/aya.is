@@ -2,6 +2,7 @@
 // Auth callback page - handles OAuth callback at a single locale-independent URL
 // OAuth providers require a single callback URL, so this lives at /auth/callback
 // After processing, redirects to the user's locale-specific page
+import { publicBrowser } from "@/modules/backend/fetcher";
 import * as React from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -51,6 +52,7 @@ function AuthCallbackPage() {
   const processedRef = React.useRef(false);
 
   React.useEffect(() => {
+    if (publicBrowser()) return;
     // Prevent double processing in React StrictMode
     if (processedRef.current) return;
     processedRef.current = true;

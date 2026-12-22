@@ -1,6 +1,7 @@
 package http
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"slices"
@@ -11,12 +12,18 @@ import (
 	"github.com/eser/aya.is/services/pkg/api/business/profiles"
 )
 
-// CorsMiddlewareWithCustomDomains validates origins against:
-// 1. Config-defined allowed origins (from auth.Config)
-// 2. Database custom_domain field (cached at repository layer).
+type publicDomains interface {
+	GetByCustomDomain(
+		ctx context.Context,
+		locale string,
+		domain string,
+	) (*profiles.Profile, *profiles.ProfileCustomDomain, error)
+}
+
+// Registration allows anonymous public reads only. Application origins are configured separately.
 func CorsMiddlewareWithCustomDomains(
 	authConfig *auth.Config,
-	profileService *profiles.Service,
+	profileService publicDomains,
 ) httpfx.Handler {
 	// Parse config values once at startup
 	allowedOrigins := authConfig.GetCorsAllowedOrigins()
@@ -38,32 +45,25 @@ func CorsMiddlewareWithCustomDomains(
 			return ctx.Next()
 		}
 
-		// Check config-defined origins first (fast path)
-		allowed := slices.Contains(allowedOrigins, requestOrigin)
-
-		// If not in config list, check custom domains in database
-		if !allowed {
-			domain := extractDomainFromOrigin(requestOrigin, true) // strip www. for DB lookup
-			if domain != "" {
-				// GetByCustomDomain is cached at repository layer
-				profile, _, _ := profileService.GetByCustomDomain(
-					ctx.Request.Context(),
-					"en", // locale doesn't matter for domain check
-					domain,
-				)
-				if profile != nil {
-					allowed = true
-				}
-			}
-		}
-
-		if allowed {
+		if slices.Contains(allowedOrigins, requestOrigin) {
 			headers.Set("Access-Control-Allow-Origin", requestOrigin)
 			headers.Set("Access-Control-Allow-Credentials", "true")
 			headers.Set("Access-Control-Allow-Headers", allowedHeaders)
 			headers.Set("Access-Control-Allow-Methods", allowedMethods)
-		}
+		} else if domain := extractDomainFromOrigin(requestOrigin, true); domain != "" {
+			profile, _, _ := profileService.GetByCustomDomain(ctx.Request.Context(), "en", domain)
+			if profile != nil {
+				if !publicRead(ctx.Request) {
+					return ctx.Results.Error(http.StatusForbidden, httpfx.WithErrorMessage("Public reads only"))
+				}
 
+				ctx.Request.Header.Del("Cookie")
+				ctx.Request.Header.Del("Authorization")
+				headers.Set("Access-Control-Allow-Origin", requestOrigin)
+				headers.Set("Access-Control-Allow-Headers", "Content-Type, Accept, Accept-Language")
+				headers.Set("Access-Control-Allow-Methods", "GET, HEAD")
+			}
+		}
 		// Handle preflight
 		if ctx.Request.Method == http.MethodOptions {
 			return ctx.Results.Ok()
@@ -88,4 +88,23 @@ func extractDomainFromOrigin(origin string, stripWWW bool) string {
 	}
 
 	return host
+}
+
+func publicRead(request *http.Request) bool {
+	method := request.Method
+	if method == http.MethodOptions {
+		method = request.Header.Get("Access-Control-Request-Method")
+	}
+
+	parts := strings.Split(strings.Trim(request.URL.Path, "/"), "/")
+	if (method != http.MethodGet && method != http.MethodHead) || len(parts) < 2 {
+		return false
+	}
+
+	switch parts[1] {
+	case "profiles", "stories", "site", "series", "search", "activities", "discussions", "bulletin":
+		return true
+	default:
+		return false
+	}
 }

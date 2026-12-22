@@ -61,18 +61,13 @@ type TokenService interface {
 	GenerateToken(claims *JWTClaims) (string, error)
 }
 
-// CustomDomainChecker checks whether a domain is a registered custom domain.
-// Used for redirect URI origin validation during OAuth callback.
-type CustomDomainChecker func(ctx context.Context, domain string) bool
-
 type Service struct {
-	logger              *logfx.Logger
-	tokenService        TokenService
-	Config              *Config
-	providers           map[string]Provider
-	userService         *users.Service
-	customDomainChecker CustomDomainChecker
-	loginHooks          []LoginHook
+	logger       *logfx.Logger
+	tokenService TokenService
+	Config       *Config
+	providers    map[string]Provider
+	userService  *users.Service
+	loginHooks   []LoginHook
 }
 
 // LoginHook runs after a user authenticated and before their session is created. A returned error aborts the
@@ -100,16 +95,14 @@ func NewService(
 	tokenService TokenService,
 	config *Config,
 	userService *users.Service,
-	customDomainChecker CustomDomainChecker,
 ) *Service {
 	return &Service{
-		logger:              logger,
-		tokenService:        tokenService,
-		Config:              config,
-		providers:           map[string]Provider{},
-		userService:         userService,
-		customDomainChecker: customDomainChecker,
-		loginHooks:          nil,
+		logger:       logger,
+		tokenService: tokenService,
+		Config:       config,
+		providers:    map[string]Provider{},
+		userService:  userService,
+		loginHooks:   nil,
 	}
 }
 
@@ -142,31 +135,6 @@ func (s *Service) IsAllowedOrigin(origin string) bool {
 	return false
 }
 
-// isAllowedRedirectOrigin checks whether the origin is allowed for redirect URIs.
-// It first checks the configured CORS allowed origins, then falls back to
-// checking registered custom domains in the database.
-func (s *Service) isAllowedRedirectOrigin(ctx context.Context, origin string) bool {
-	// Check config-defined origins first (fast path)
-	if s.IsAllowedOrigin(origin) {
-		return true
-	}
-
-	// Fall back to custom domain check
-	if s.customDomainChecker != nil {
-		parsed, err := url.Parse(origin)
-		if err != nil {
-			return false
-		}
-
-		domain := strings.TrimPrefix(parsed.Hostname(), "www.")
-		if domain != "" {
-			return s.customDomainChecker(ctx, domain)
-		}
-	}
-
-	return false
-}
-
 // SetProviderFirstAuthInfo sets first-authorization user info on a provider, if it supports it.
 // Used for providers like Apple that send user name/email only on first authorization.
 func (s *Service) SetProviderFirstAuthInfo(providerName, name, email string) {
@@ -186,6 +154,11 @@ func (s *Service) Initiate(
 	baseURI string,
 	finalRedirectURI string,
 ) (string, error) {
+	err := s.validateRedirectURI(finalRedirectURI)
+	if err != nil {
+		return "", err
+	}
+
 	provider := s.GetProvider(providerName)
 
 	if provider == nil {
@@ -224,6 +197,11 @@ func (s *Service) AuthHandleCallback( //nolint:funlen
 	state string,
 	redirectURI string,
 ) (AuthResult, error) {
+	err := s.validateRedirectURI(redirectURI)
+	if err != nil {
+		return AuthResult{}, err
+	}
+
 	provider := s.GetProvider(providerName)
 
 	if provider == nil {
@@ -261,12 +239,6 @@ func (s *Service) AuthHandleCallback( //nolint:funlen
 	)
 	if err != nil {
 		return AuthResult{}, err
-	}
-
-	// Validate redirect URI against allowed origins and custom domains to prevent open redirect
-	validateErr := s.validateRedirectURI(ctx, redirectURI)
-	if validateErr != nil {
-		return AuthResult{}, validateErr
 	}
 
 	authResult := AuthResult{
@@ -423,7 +395,7 @@ func (s *Service) createSessionAndToken(
 }
 
 // validateRedirectURI checks that the redirect URI origin is in the allowed list.
-func (s *Service) validateRedirectURI(ctx context.Context, redirectURI string) error {
+func (s *Service) validateRedirectURI(redirectURI string) error {
 	if redirectURI == "" {
 		return nil
 	}
@@ -435,11 +407,7 @@ func (s *Service) validateRedirectURI(ctx context.Context, redirectURI string) e
 
 	redirectOrigin := parsedRedirect.Scheme + "://" + parsedRedirect.Host
 
-	if !s.isAllowedRedirectOrigin(ctx, redirectOrigin) {
-		s.logger.WarnContext(ctx, "Blocked redirect to disallowed origin",
-			slog.String("redirect_uri", redirectURI),
-			slog.String("origin", redirectOrigin))
-
+	if parsedRedirect.User != nil || !s.IsAllowedOrigin(redirectOrigin) {
 		return ErrUnsafeRedirectURI
 	}
 
