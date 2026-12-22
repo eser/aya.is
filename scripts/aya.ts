@@ -9,6 +9,8 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { text } from "node:stream/consumers";
 
+import { encodeFile, planSite, readSite } from "./site-sync.ts";
+
 const usage = `aya login [--no-open]          Approve full account access in your browser
 aya status | logout            Check identity or revoke this terminal session
 aya token                      Write the bearer token to a pipe for an MCP client
@@ -18,6 +20,7 @@ aya mcp call NAME [JSON]       Call any MCP tool. Use - for stdin
 aya file list|read|edit|remove [JSON]
 aya file upload PROFILE REVISION PATH LOCAL_FILE
 aya file download PROFILE PATH LOCAL_FILE
+aya site sync PROFILE DIRECTORY [--dry-run] [--delete]   Update the draft. --delete prunes remote-only _site/ entries
 aya site preview PROFILE [/stories/slug]   Serve a private preview on loopback
 aya site help                  Read the AYA website authoring manual
 aya site create|edit-file|publish|unpublish [JSON]
@@ -71,6 +74,8 @@ async function request(path: string, method: string, token?: string, body?: unkn
     signal: AbortSignal.timeout(30000),
   });
   if (response.status === 410 && path === authPath + "/token") throw new Error("aya: Login rejected or expired.");
+  if (response.status === 409 && method === "PUT" && path.startsWith("/" + locale + "/files?"))
+    throw new Error("Draft unavailable or changed. Review with --dry-run and retry.");
   if (!response.ok) throw new Error("AYA returned HTTP " + response.status + " for " + url.pathname);
   const raw = await response.text();
   if (response.headers.get("content-type")?.includes("text/event-stream") === true) {
@@ -196,15 +201,7 @@ async function transfer(token: string, action: string, params: string[]) {
   }
   if (!source || !/^\d+$/.test(revOrPath)) throw new Error(usage);
   const bytes = await readFile(source);
-  const binary =
-    !/\.(html|css|js|md|json|txt)$/i.test(remoteOrLocal) || !bytes.equals(Buffer.from(bytes.toString("utf8")));
-  const args = {
-    profile,
-    revision: Number(revOrPath),
-    path: remoteOrLocal,
-    binary,
-    content: bytes.toString(binary ? "base64" : "utf8"),
-  };
+  const args = { profile, revision: Number(revOrPath), path: remoteOrLocal, ...encodeFile(remoteOrLocal, bytes) };
   return (await rpc(token, "tools/call", { name: "file_edit", arguments: args })).structuredContent;
 }
 
@@ -220,6 +217,27 @@ async function main() {
       process.exit(130);
     });
     return login(action !== "--no-open");
+  }
+  if (command === "site" && action === "sync") {
+    if (saved === null) throw new Error("Run aya login first.");
+    const flags = process.argv.slice(6);
+    if (
+      !arg ||
+      !input ||
+      input.startsWith("--") ||
+      arg.startsWith("--") ||
+      flags.some((flag) => !["--dry-run", "--delete"].includes(flag))
+    )
+      throw new Error(usage);
+    const site = await readSite(input, file);
+    const path = "/" + locale + "/files?slug=" + encodeURIComponent(arg);
+    const current = (await request(path, "GET", saved.token)).data;
+    const { files, updated, removed } = planSite(current.files, site, flags.includes("--delete"));
+    const dryRun = flags.includes("--dry-run");
+    let revision = current.revision;
+    if (!dryRun && updated.length + removed.length > 0)
+      revision = (await request(path, "PUT", saved.token, { files, revision, action: "save" })).data;
+    return { profile: arg, dryRun, revision, updated, removed };
   }
   if (command === "site" && action === "preview") {
     if (saved === null || arg === undefined) throw new Error("Sign in and specify a profile");

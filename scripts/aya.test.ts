@@ -1,7 +1,7 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, symlink, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -48,6 +48,68 @@ test("CLI routes named and generic commands through the same tools and keeps tok
   assert.equal(JSON.parse(upload.stdout).content, "AP8=");
   await assert.rejects(run("api", "GET", "//other.example/path"), /relative AYA API path/);
   assert.deepEqual(calls, ["site_create", "site_create", "file_read", "file_edit"]);
+});
+
+test("sync updates only the draft and mirrors only _site/ on request", async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "aya-sync-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const dir = join(root, "dist");
+  await mkdir(join(dir, "assets", "empty"), { recursive: true });
+  await writeFile(join(dir, "assets", "image.png"), Buffer.from([0, 255]));
+  await writeFile(join(dir, "index.html"), "Merhaba");
+  const secret = { content: "private", binary: false };
+  const draft = {
+    revision: 4,
+    files: { "private.txt": secret, "_site/old": secret, "_site2/notes": secret } as Record<string, typeof secret>,
+  };
+  let conflict = false;
+  let writes = 0;
+  const server = createServer(async (req, res) => {
+    assert.equal(req.url, "/en/files?slug=eser");
+    assert.equal(req.headers.authorization, "Bearer test-only");
+    if (req.method === "GET") return res.end(JSON.stringify({ data: draft }));
+    assert.equal(req.method, "PUT");
+    writes++;
+    const change = JSON.parse(await text(req));
+    assert.equal(change.action, "save");
+    assert.equal(change.revision, draft.revision);
+    if (conflict) return res.writeHead(409).end();
+    draft.files = change.files;
+    res.end(JSON.stringify({ data: ++draft.revision }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address !== null && typeof address === "object");
+  const api = "http://127.0.0.1:" + address.port;
+  await writeFile(join(root, "session.json"), JSON.stringify({ api, token: "test-only" }), { mode: 0o600 });
+  const run = (...args: string[]) =>
+    promisify(execFile)(process.execPath, ["scripts/aya.ts", "site", "sync", "eser", dir, ...args], {
+      env: { ...process.env, AYA_LOCALE: "en", AYA_CONFIG_DIR: root, AYA_API_URL: api },
+    });
+  assert.deepEqual(JSON.parse((await run("--delete", "--dry-run")).stdout).removed, ["_site/old"]);
+  assert.equal(writes, 0);
+  await run();
+  assert.deepEqual(draft.files["_site/assets/image.png"], { binary: true, content: "AP8=" });
+  assert.equal(draft.files["_site/assets/empty/"].content, "");
+  assert.equal(draft.files["_site/index.html"].content, "Merhaba");
+  assert.deepEqual(draft.files["_site/old"], secret);
+  await run();
+  assert.equal(writes, 1);
+  await run("--delete");
+  assert.equal(draft.files["_site/old"], undefined);
+  assert.deepEqual(draft.files["private.txt"], secret);
+  assert.deepEqual(draft.files["_site2/notes"], secret);
+  conflict = true;
+  await writeFile(join(dir, "index.html"), "new");
+  await assert.rejects(run(), /changed/);
+  assert.equal(writes, 3);
+  await symlink(join(root, "session.json"), join(dir, "link"));
+  await assert.rejects(run(), /Unsupported link/);
+  await rm(join(dir, "link"));
+  await writeFile(join(dir, ".env"), "private");
+  await assert.rejects(run(), /sensitive files/);
+  assert.equal(writes, 3);
 });
 
 test("login prints only the comparison code and handles rejection", async (t) => {
