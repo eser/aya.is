@@ -1,7 +1,11 @@
 {
   "private": true,
+  "bin": {
+    "aya": "scripts/aya.ts"
+  },
   "type": "module",
   "scripts": {
+    "aya": "node scripts/aya.ts",
     "dev": "pnpm --filter @aya/webclient dev",
     "build": "pnpm --filter @aya/webclient build",
     "start": "pnpm --filter @aya/webclient start",

@@ -1,0 +1,51 @@
+// Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { createServer } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { text } from "node:stream/consumers";
+import test from "node:test";
+import { promisify } from "node:util";
+
+test("CLI routes named and generic commands through the same tools and keeps tokens on the API origin", async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), "aya-test-"));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const calls: string[] = [];
+  const server = createServer(async (req, res) => {
+    assert.equal(req.headers.authorization, "Bearer test-only");
+    const packet = JSON.parse(await text(req));
+    const name = packet.params.name;
+    calls.push(name);
+    const output = name === "file_read" ? { file: { binary: true, content: "AP8=" } } : packet.params.arguments;
+    res.writeHead(200, { "Content-Type": "text/event-stream" });
+    res.end(
+      "event: message\ndata: " +
+        JSON.stringify({ id: 1, jsonrpc: "2.0", result: { structuredContent: output } }) +
+        "\n\n",
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address !== null && typeof address === "object");
+  const api = "http://127.0.0.1:" + address.port;
+  await writeFile(join(directory, "session.json"), JSON.stringify({ api, token: "test-only" }), { mode: 0o600 });
+  const run = async (...args: string[]) =>
+    await promisify(execFile)(process.execPath, ["scripts/aya.ts", ...args], {
+      env: { ...process.env, AYA_CONFIG_DIR: directory, AYA_API_URL: api, AYA_WEB_URL: api },
+    });
+  const input = JSON.stringify({ profile: "test", revision: 2 });
+  const named = await run("site", "create", input);
+  const generic = await run("mcp", "call", "site_create", input);
+  assert.deepEqual(JSON.parse(named.stdout), JSON.parse(input));
+  assert.equal(named.stdout, generic.stdout);
+  const target = join(directory, "binary");
+  await run("file", "download", "test", "notes/binary", target);
+  assert.deepEqual(await readFile(target), Buffer.from([0, 255]));
+  const upload = await run("file", "upload", "test", "2", "notes/binary", target);
+  assert.equal(JSON.parse(upload.stdout).content, "AP8=");
+  await assert.rejects(run("api", "GET", "//other.example/path"), /relative AYA API path/);
+  assert.deepEqual(calls, ["site_create", "site_create", "file_read", "file_edit"]);
+});
