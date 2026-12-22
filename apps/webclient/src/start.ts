@@ -66,6 +66,20 @@ const customDomainMiddleware = createMiddleware().server(async ({ request, next 
   const originalPathParts = url.pathname.split("/").filter(Boolean);
   const pathParts = [...originalPathParts];
   if (domainConfiguration.type === "custom-domain") {
+    if (
+      process.env.CUSTOM_DOMAIN === hostname ||
+      (hostHeader === hostname && !["aya.is", "www.aya.is"].includes(hostname.toLowerCase()))
+    ) {
+      const { websiteResponse } = await import("./server/website");
+      const response = await websiteResponse(
+        request.method,
+        hostname,
+        domainConfiguration.profileSlug,
+        pathParts[0] ?? domainConfiguration.defaultCulture,
+        pathParts.slice(1),
+      );
+      if (response !== null) return response;
+    }
     // Handle the case where the path is just /{locale}.md (e.g., /tr.md)
     // In this case, we need to transform it to /{locale}/{profileSlug}.md
     if (pathParts.length === 1 && pathParts[0] !== undefined && pathParts[0].endsWith(".md")) {
