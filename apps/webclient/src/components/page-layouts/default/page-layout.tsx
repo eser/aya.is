@@ -13,7 +13,11 @@ export function PageLayout(props: PageLayoutProps) {
   return (
     <div className={cn("flex flex-col", props.fullHeight === true ? "h-dvh overflow-hidden" : "min-h-screen")}>
       <Header />
-      <main id="main-content" className={cn("flex-1", props.fullHeight === true && "min-h-0 overflow-hidden")}>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className={cn("flex-1", props.fullHeight === true && "min-h-0 overflow-hidden")}
+      >
         {props.children}
       </main>
       {props.fullHeight !== true && <Footer />}

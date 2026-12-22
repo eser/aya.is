@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useTheme } from "@/components/theme-provider";
@@ -17,7 +18,7 @@ type Theme = "dark" | "light" | "system";
 
 export function ModeToggle() {
   const { t } = useTranslation();
-  const { setTheme } = useTheme();
+  const { theme, setTheme } = useTheme();
   const triggerRef = useRef<HTMLButtonElement>(null);
 
   const animatedSetTheme = (newTheme: Theme) => {
@@ -80,18 +81,20 @@ export function ModeToggle() {
         }
       />
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onClick={() => animatedSetTheme("light")}>
-          <SunMedium className="size-4" />
-          {t("Layout.Light")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => animatedSetTheme("dark")}>
-          <Moon className="size-4" />
-          {t("Layout.Midnight")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => animatedSetTheme("system")}>
-          <Monitor className="size-4" />
-          {t("Layout.System")}
-        </DropdownMenuItem>
+        <DropdownMenuRadioGroup value={theme} onValueChange={animatedSetTheme} aria-label={t("Search.Themes")}>
+          <DropdownMenuRadioItem value="light" closeOnClick>
+            <SunMedium className="size-4" />
+            {t("Layout.Light")}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark" closeOnClick>
+            <Moon className="size-4" />
+            {t("Layout.Midnight")}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system" closeOnClick>
+            <Monitor className="size-4" />
+            {t("Layout.System")}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   );

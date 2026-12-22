@@ -252,11 +252,17 @@ export function SearchBar() {
         className={cn(
           "relative h-9 justify-start rounded-[0.5rem] bg-background text-sm font-normal text-muted-foreground shadow-none sm:pr-12 md:w-40 lg:w-64",
         )}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-keyshortcuts="Control+k Meta+k"
         onClick={() => setOpen(true)}
       >
         <span className="hidden lg:inline-flex">{t("Search.General search")}</span>
         <span className="inline-flex lg:hidden">{t("Search.Search")}</span>
-        <kbd className="pointer-events-none absolute right-[0.4rem] top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded-sm border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex">
+        <kbd
+          aria-hidden="true"
+          className="pointer-events-none absolute right-[0.4rem] top-1/2 -translate-y-1/2 hidden h-5 select-none items-center gap-1 rounded-sm border bg-muted px-1.5 font-mono text-[10px] font-medium opacity-100 sm:flex"
+        >
           <span className="text-xs">&#8984;</span>K
         </kbd>
       </Button>

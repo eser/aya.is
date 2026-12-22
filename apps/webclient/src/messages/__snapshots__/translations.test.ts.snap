@@ -747,6 +747,7 @@ exports[`translations - English key set baseline 1`] = `
   "Layout.Light",
   "Layout.Links",
   "Layout.Mailbox",
+  "Layout.Main menu",
   "Layout.Members",
   "Layout.Midnight",
   "Layout.News",

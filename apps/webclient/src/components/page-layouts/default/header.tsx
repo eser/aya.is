@@ -70,6 +70,7 @@ export function Header() {
         <nav className="flex-1">
           <div className="hidden md:flex items-center gap-5">
             <LocaleLink
+              aria-label={t("Layout.Homepage")}
               to={isCustomDomain ? `/${customDomainProfileSlug}` : "/"}
               className="text-foreground hover:text-accent-foreground no-underline"
             >
@@ -99,7 +100,11 @@ export function Header() {
           <div className="flex md:hidden">
             {isCustomDomain ? (
               <div className="flex items-center gap-3">
-                <LocaleLink to="/" className="text-foreground hover:text-accent-foreground no-underline">
+                <LocaleLink
+                  to="/"
+                  aria-label={t("Layout.Homepage")}
+                  className="text-foreground hover:text-accent-foreground no-underline"
+                >
                   <Logo />
                 </LocaleLink>
                 {profileTitle !== null && <span className="text-sm font-semibold text-foreground">{profileTitle}</span>}
@@ -108,7 +113,12 @@ export function Header() {
               <DropdownMenu>
                 <DropdownMenuTrigger
                   render={(props) => (
-                    <Button {...props} variant="ghost" className="-ml-4 hover:bg-transparent">
+                    <Button
+                      {...props}
+                      aria-label={t("Layout.Main menu")}
+                      variant="ghost"
+                      className="-ml-4 hover:bg-transparent"
+                    >
                       <Logo />
                     </Button>
                   )}
