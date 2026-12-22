@@ -10,6 +10,10 @@ export function markdownPlugins(): NonNullable<Options["rehypePlugins"]> {
     [
       rehypeShiki,
       {
+        // The default eagerly compiles every grammar on the first Markdown request.
+        langs: [],
+        lazy: true,
+        fallbackLanguage: "text",
         themes: {
           light: "github-light",
           dark: "github-dark",

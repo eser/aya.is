@@ -27,6 +27,15 @@ describe("custom story Markdown", () => {
     expect(html).toContain("github-light github-dark");
   });
 
+  it("loads language aliases on demand and keeps unknown code readable", async () => {
+    const html = await renderStoryMarkdown(
+      ["```ts", "const count: number = 1", "```", "", "```unknown-example", "<unsafe />", "```"].join("\n"),
+    );
+    expect(html).toContain("--shiki-dark:");
+    expect(html).toContain("&lt;unsafe /&gt;");
+    expect(html).not.toContain("<unsafe />");
+  });
+
   it("leaves expressions inert and rejects raw HTML and unsafe links", async () => {
     const html = await renderStoryMarkdown(
       '{2 + 3}\n\n<script>bad()</script>\n\n<iframe src="https://example.org"></iframe>\n\n[bad](javascript:bad)',
