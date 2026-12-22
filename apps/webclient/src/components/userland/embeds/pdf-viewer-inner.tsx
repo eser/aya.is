@@ -1,4 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import workerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 import * as React from "react";
 import { Document, Page, pdfjs } from "react-pdf";
 import { ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut } from "lucide-react";
@@ -6,7 +7,11 @@ import "react-pdf/dist/Page/AnnotationLayer.css";
 import "react-pdf/dist/Page/TextLayer.css";
 
 // Configure PDF.js worker (browser-only)
-pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
+if (workerUrl.startsWith("data:") && typeof Worker !== "undefined") {
+  pdfjs.GlobalWorkerOptions.workerPort = new Worker(workerUrl, { type: "module" });
+} else {
+  pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+}
 
 const DEFAULT_SCALE = 1.0;
 const SCALE_STEP = 0.25;

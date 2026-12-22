@@ -30,6 +30,12 @@ partials/footer.html and partials/story-card.html independently. Missing templat
 Example: <h1>{{ profile.title }}</h1>{% for story in stories %}{{ story-card }}{% endfor %}
 Public AYA data is escaped text. Fields: locale, title, profile.title/slug/description/picture,
 story.title/slug/summary/content/url/date/image, page.title/slug/summary/content.
+Use {{ story-markdown }} in story.html for rendered GitHub Flavored Markdown, highlighted code,
+heading anchors and %[YouTube URL] thumbnail links. PDF blocks become links. Raw HTML and
+JavaScript expressions are not executed. The sandbox does not allow external frames.
+Use {{ story-reader }} instead to opt into inline YouTube and Speaker Deck PDF viewing.
+On media stories AYA supplies the document and controls, keeps style.css, and omits custom
+HTML and script.js. Other stories retain the custom template and sandbox.
 Use {{ story-list }} for AYA's full public profile feed with monthly groups, language badges,
 thumbnails and 12 stories per page. Add <input type="search" data-aya-story-search> to filter it.
 The custom {% for story in stories %} loop is limited to 50 entries.

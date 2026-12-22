@@ -18,52 +18,7 @@ export function remarkEmbed() {
         return;
       }
 
-      let url: string | null = null;
-
-      // Case 1: Single text node with %[url] pattern (before autolink conversion)
-      if (node.children.length === 1 && node.children[0].type === "text") {
-        const text = (node.children[0] as Text).value.trim();
-        const match = text.match(/^%\[([^\]]+)\]$/);
-        if (match !== null) {
-          url = match[1];
-        }
-      }
-
-      // Case 2: Pattern was split by autolink: text "%[" + link + text "]"
-      if (url === null && node.children.length === 3) {
-        const [first, second, third] = node.children;
-
-        if (first.type === "text" && second.type === "link" && third.type === "text") {
-          const prefix = (first as Text).value;
-          const suffix = (third as Text).value;
-
-          if (prefix === "%[" && suffix === "]") {
-            url = (second as Link).url;
-          }
-        }
-      }
-
-      // Case 3: Just a link inside %[] where text nodes might be empty or combined
-      if (url === null && node.children.length >= 1) {
-        // Build full text from all children
-        let fullText = "";
-        let foundLink: Link | null = null;
-
-        for (const child of node.children) {
-          if (child.type === "text") {
-            fullText += (child as Text).value;
-          } else if (child.type === "link" && foundLink === null) {
-            foundLink = child as Link;
-            fullText += `__LINK__`;
-          }
-        }
-
-        const trimmed = fullText.trim();
-        if (trimmed === "%[__LINK__]" && foundLink !== null) {
-          url = foundLink.url;
-        }
-      }
-
+      const url = embedUrl(node);
       if (url === null) {
         return;
       }
@@ -84,4 +39,54 @@ export function remarkEmbed() {
       } as unknown as RootContent; // mdxJsxFlowElement is not part of mdast's static node union
     });
   };
+}
+
+export function embedUrl(node: Paragraph) {
+  let url: string | null = null;
+
+  // Case 1: Single text node with %[url] pattern (before autolink conversion)
+  if (node.children.length === 1 && node.children[0].type === "text") {
+    const text = (node.children[0] as Text).value.trim();
+    const match = text.match(/^%\[([^\]]+)\]$/);
+    if (match !== null) {
+      url = match[1];
+    }
+  }
+
+  // Case 2: Pattern was split by autolink: text "%[" + link + text "]"
+  if (url === null && node.children.length === 3) {
+    const [first, second, third] = node.children;
+
+    if (first.type === "text" && second.type === "link" && third.type === "text") {
+      const prefix = (first as Text).value;
+      const suffix = (third as Text).value;
+
+      if (prefix === "%[" && suffix === "]") {
+        url = (second as Link).url;
+      }
+    }
+  }
+
+  // Case 3: Just a link inside %[] where text nodes might be empty or combined
+  if (url === null && node.children.length >= 1) {
+    // Build full text from all children
+    let fullText = "";
+    let foundLink: Link | null = null;
+
+    for (const child of node.children) {
+      if (child.type === "text") {
+        fullText += (child as Text).value;
+      } else if (child.type === "link" && foundLink === null) {
+        foundLink = child as Link;
+        fullText += `__LINK__`;
+      }
+    }
+
+    const trimmed = fullText.trim();
+    if (trimmed === "%[__LINK__]" && foundLink !== null) {
+      url = foundLink.url;
+    }
+  }
+
+  return url;
 }

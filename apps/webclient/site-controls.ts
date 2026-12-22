@@ -6,7 +6,7 @@ import { build, type Plugin } from "vite";
 import { SUPPORTED_LOCALES } from "./src/lib/locale-utils.ts";
 
 // Compile only the public controls. Never pass application environment or session state into a custom site.
-export async function buildSiteControls(withStories = true) {
+export async function buildSiteControls(withStories: boolean | "media" | "pdf" = true) {
   const root = fileURLToPath(new URL(".", import.meta.url));
   const messages = Object.fromEntries(
     SUPPORTED_LOCALES.map((locale) => {
@@ -41,7 +41,7 @@ export async function buildSiteControls(withStories = true) {
   const output = await build({
     root,
     configFile: false,
-    plugins: withStories ? [tailwindcss()] : [],
+    plugins: withStories === true ? [tailwindcss()] : [],
     envFile: false,
     publicDir: false,
     logLevel: "error",
@@ -59,7 +59,11 @@ export async function buildSiteControls(withStories = true) {
     build: {
       write: false,
       lib: {
-        entry: root + (withStories ? "src/site-controls/stories.tsx" : "src/site-controls/menus.tsx"),
+        entry:
+          root +
+          "src/site-controls/" +
+          (typeof withStories === "string" ? withStories : withStories ? "stories" : "menus") +
+          ".tsx",
         formats: ["iife"],
         name: "AyaSiteControls",
       },
@@ -75,6 +79,7 @@ export async function buildSiteControls(withStories = true) {
   return { js: js.code, css: String(css.source) };
 }
 export function siteControlsPlugin(): Plugin {
+  const media = new Map<string, ReturnType<typeof buildSiteControls>>();
   const id = "virtual:aya-site-controls";
   const storiesId = "virtual:aya-site-stories";
   let storiesBundle: ReturnType<typeof buildSiteControls> | undefined;
@@ -82,9 +87,19 @@ export function siteControlsPlugin(): Plugin {
   return {
     name: "aya-site-controls",
     resolveId(source) {
-      return source === id || source === storiesId ? "\0" + source : null;
+      return source === id ||
+        source === storiesId ||
+        source === "virtual:aya-site-media" ||
+        source === "virtual:aya-site-pdf"
+        ? "\0" + source
+        : null;
     },
     async load(source) {
+      if (source === "\0virtual:aya-site-media" || source === "\0virtual:aya-site-pdf") {
+        const pending = media.get(source) ?? buildSiteControls(source.endsWith("-pdf") ? "pdf" : "media");
+        media.set(source, pending);
+        return "export default " + JSON.stringify(await pending);
+      }
       if (source === "\0" + storiesId) {
         storiesBundle ??= buildSiteControls(true);
         return "export default " + JSON.stringify(await storiesBundle);

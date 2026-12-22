@@ -3,6 +3,7 @@ import type { Profile, ProfilePage, StoryEx } from "@/modules/backend/types";
 
 export type FileTree = Record<string, { content: string; binary: boolean }>;
 export type SiteData = {
+  domain?: string;
   siteTheme?: import("./site-theme.ts").SiteTheme;
   locale: string;
   profile: Pick<Profile, "title" | "description" | "slug" | "profile_picture_uri">;
@@ -96,15 +97,44 @@ export function publishedFiles(tree: FileTree): FileTree {
 export async function renderWebsite(
   files: FileTree,
   data: SiteData,
-  loadControls: (stories: boolean) => Promise<{ js: string; css: string }> = async (stories) =>
-    stories ? (await import("virtual:aya-site-stories")).default : (await import("virtual:aya-site-controls")).default,
+  loadControls: (stories: boolean | "media" | "pdf") => Promise<{ js: string; css: string }> = async (stories) =>
+    stories === "media"
+      ? (await import("virtual:aya-site-media")).default
+      : stories === "pdf"
+        ? (await import("virtual:aya-site-pdf")).default
+        : stories
+          ? (await import("virtual:aya-site-stories")).default
+          : (await import("virtual:aya-site-controls")).default,
 ) {
+  let media: "media" | "pdf" | undefined;
+  let rendered: string | undefined;
+  // Only a fixed AYA document can use the real origin. Never expand custom HTML in that document.
+  if (
+    typeof window === "undefined" &&
+    data.story !== undefined &&
+    files["story.html"]?.binary === false &&
+    /{{\s*story-reader\s*}}/.test(files["story.html"].content)
+  ) {
+    const { storyDocument } = await import("./site-markdown.ts");
+    const document = await storyDocument(data.story.content ?? "");
+    rendered = document.html;
+    media = document.media;
+  }
+  const markdownSlots: number[] = [];
   let needsControls = false;
   let list: string | undefined;
   const read = (name: string) => (files[name]?.binary === false ? files[name].content : (templates[name] ?? ""));
   const name = data.story !== undefined ? "story.html" : data.page !== undefined ? "page.html" : "index.html";
   const full = /^\s*(?:<!doctype\s+html|<html\b)/i.test(read(name));
-  const source = full ? read(name) : read("layout.html");
+  const source =
+    media === undefined
+      ? full
+        ? read(name)
+        : read("layout.html")
+      : `<!doctype html><html lang="{{ locale }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ story.title }} · {{ site.domain }}</title></head><body>
+  <header><a class="brand" href="/{{ locale }}">{{ site.domain }}</a><nav><div class="preferences">{{ theme-menu }}{{ language-menu }}</div></nav></header>
+  <main class="reader"><a class="back" href="/{{ locale }}#archive">← {{ profile.title }}</a><time datetime="{{ story.date }}">{{ story.day }}</time><h1>{{ story.title }}</h1><article class="prose aya-markdown">{{ story-markdown }}</article><a class="source" href="https://aya.is/{{ locale }}/{{ profile.slug }}/stories/{{ story.slug }}">AYA ↗</a></main>
+  <footer><a class="author" href="https://aya.is/{{ locale }}/{{ profile.slug }}">{{ profile.title }}</a><a href="https://aya.is/{{ locale }}">AYA ↗</a></footer></body></html>`;
   const profile = data.profile;
   let remaining = 12 * 1024 * 1024;
   let operations = 20000;
@@ -131,6 +161,13 @@ export async function renderWebsite(
         tokens.lastIndex = end.lastIndex;
       } else if (key === "header" || key === "footer" || key === "story-card" || key === "content") {
         expand(read(key === "content" ? name : "partials/" + key + ".html"), story, depth + 1);
+      } else if (
+        (key === "story-markdown" || key === "story-reader") &&
+        data.story !== undefined &&
+        story === data.story
+      ) {
+        markdownSlots.push(chunks.length);
+        append("");
       } else if (key === "story-list") {
         needsControls = true;
         if (list === undefined) {
@@ -170,6 +207,8 @@ export async function renderWebsite(
           "story.summary": story?.summary,
           "story.content": story?.content,
           "story.image": story?.story_picture_uri,
+          "site.domain": data.domain ?? profile.slug,
+          "story.day": story?.published_at?.slice(0, 10),
           "story.date": story?.published_at,
           "story.url": "/" + encodeURIComponent(data.locale) + "/stories/" + encodeURIComponent(story?.slug ?? ""),
           "page.title": data.page?.title,
@@ -184,7 +223,14 @@ export async function renderWebsite(
     append(input.slice(offset));
   }
   expand(source, data.story, 0);
-  const controls = needsControls ? await loadControls(list !== undefined) : null;
+  if (markdownSlots.length > 0 && data.story !== undefined) {
+    const { renderStoryMarkdown } = await import("./site-markdown.ts");
+    const body = rendered ?? (await renderStoryMarkdown(data.story.content ?? ""));
+    remaining -= body.length * markdownSlots.length;
+    if (remaining < 0) throw new Error("Site output limit");
+    for (const slot of markdownSlots) chunks[slot] = body;
+  }
+  const controls = needsControls ? await loadControls(media ?? list !== undefined) : null;
   const markup = chunks.join("");
   const html =
     data.siteTheme === undefined
@@ -201,7 +247,7 @@ export async function renderWebsite(
   }
   append(css.slice(last));
   const style = "<style>" + ((controls?.css ?? "") + chunks.join("")).replaceAll("<", "\\3c ") + "</style>";
-  const js = ((controls === null ? "" : controls.js + "\n;") + read("script.js"))
+  const js = ((controls === null ? "" : controls.js + "\n;") + (media === undefined ? read("script.js") : ""))
     .replaceAll("\r\n", "\n")
     .replaceAll("\r", "\n")
     .replaceAll(/<\/script/gi, (token) => "<\\/" + token.slice(2));
@@ -215,6 +261,10 @@ export async function renderWebsite(
   const styled = /<\/head>/i.test(html) ? html.replace(/<\/head>/i, () => style + "</head>") : style + html;
   return {
     html: /<\/body>/i.test(styled) ? styled.replace(/<\/body>/i, () => script + "</body>") : styled + script,
-    policy,
+    sandbox: media === undefined ? "sandbox allow-scripts; " : "sandbox allow-scripts allow-same-origin; ",
+    policy:
+      policy +
+      (media === undefined ? "" : "; frame-src https://www.youtube.com/embed/") +
+      (media === "pdf" ? "; worker-src data:; connect-src 'self'" : ""),
   };
 }

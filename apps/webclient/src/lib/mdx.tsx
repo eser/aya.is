@@ -2,9 +2,7 @@
 import * as runtime from "react/jsx-runtime";
 import { compile, runSync } from "@mdx-js/mdx";
 import remarkGfm from "remark-gfm";
-import rehypeShiki from "@shikijs/rehype";
-import rehypeSlug from "rehype-slug";
-import rehypeAutolinkHeadings from "rehype-autolink-headings";
+import { markdownPlugins } from "./markdown-plugins";
 import { visit } from "unist-util-visit";
 import { remarkEmbed } from "./remark-embed";
 
@@ -200,21 +198,7 @@ export async function compileMdx(source: string): Promise<string> {
     const compiled = await compile(preprocessed, {
       outputFormat: "function-body",
       remarkPlugins: [remarkEmbed, remarkGfm],
-      rehypePlugins: [
-        [
-          rehypeShiki,
-          {
-            themes: {
-              light: "github-light",
-              dark: "github-dark",
-            },
-            defaultColor: false,
-          },
-        ],
-        rehypeSlug,
-        [rehypeAutolinkHeadings, { behavior: "wrap" }],
-        rehypeExternalLinks,
-      ],
+      rehypePlugins: [...markdownPlugins(), rehypeExternalLinks],
     });
 
     return String(compiled);
@@ -224,21 +208,7 @@ export async function compileMdx(source: string): Promise<string> {
       outputFormat: "function-body",
       format: "md",
       remarkPlugins: [remarkGfm],
-      rehypePlugins: [
-        [
-          rehypeShiki,
-          {
-            themes: {
-              light: "github-light",
-              dark: "github-dark",
-            },
-            defaultColor: false,
-          },
-        ],
-        rehypeSlug,
-        [rehypeAutolinkHeadings, { behavior: "wrap" }],
-        rehypeExternalLinks,
-      ],
+      rehypePlugins: [...markdownPlugins(), rehypeExternalLinks],
     });
 
     return String(compiled);

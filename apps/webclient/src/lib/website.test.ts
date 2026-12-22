@@ -97,3 +97,39 @@ describe("custom website", () => {
     await expect(renderWebsite({ "index.html": text("{% for story in stories %}") }, data)).rejects.toThrow();
   });
 });
+
+describe("AYA story reader", () => {
+  const files = {
+    "story.html": text("custom {{ story-reader }}"),
+    "style.css": text("body{color:blue}</style><script>bad()</script>"),
+    "script.js": text("customCode()"),
+    "partials/header.html": text("customHeader"),
+  };
+  const controls = (mode: boolean | string) =>
+    Promise.resolve({ js: "trusted(" + JSON.stringify(mode) + ")", css: "" });
+  it.each([
+    ["%[https://youtu.be/abcdefghijk]", "media"],
+    ['<PDF src="https://files.speakerdeck.com/presentations/ba782cd27ff947bfab6d9b825ef20f57/test.pdf" />', "pdf"],
+  ])("only runs AYA code in %s", async (content, mode) => {
+    const result = await renderWebsite(files, { ...data, story: { ...story, content } }, controls);
+    expect(result.sandbox).toContain("allow-same-origin");
+    expect(result.html).toContain("body{color:blue}");
+    expect(result.html).toContain('trusted("' + mode + '")');
+    expect(result.html).not.toMatch(/customCode|customHeader|<script>bad/);
+    expect(result.policy.includes("worker-src")).toBe(mode === "pdf");
+  });
+  it.each([
+    ["{{ story-reader }}", "hello"],
+    ["{{ story-markdown }}", "%[https://youtu.be/abcdefghijk]"],
+  ])("keeps the ordinary sandbox and custom code for %s", async (template, content) => {
+    const result = await renderWebsite(
+      { ...files, "story.html": text(template) },
+      { ...data, story: { ...story, content } },
+      controls,
+    );
+    expect(result.sandbox).toBe("sandbox allow-scripts; ");
+    expect(result.html).toContain("customCode()");
+    expect(result.html).toContain("customHeader");
+    expect(result.policy).not.toContain("frame-src");
+  });
+});

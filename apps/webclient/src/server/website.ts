@@ -1,4 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { serveStoryPdf } from "./story-pdf";
 import { cleanThemeLink, currentSiteTheme, siteThemeResponse } from "./site-theme";
 import process from "node:process";
 import { isValidLocale } from "@/config";
@@ -26,11 +27,13 @@ export async function websiteResponse(request: Request, domain: string, slug: st
     if (clean !== null) return clean;
     const data = await backend.siteData(base, locale, slug, parts);
     if (data === null) return null;
-    const result = await renderWebsite(files, { ...data, siteTheme: currentSiteTheme(request) });
+    const pdf = new URL(request.url).searchParams.get("aya-pdf");
+    if (pdf !== null && data.story !== undefined) return serveStoryPdf(data.story.content ?? "", pdf);
+    const result = await renderWebsite(files, { ...data, domain, siteTheme: currentSiteTheme(request) });
     return new Response(method === "HEAD" ? null : result.html, {
       headers: {
         "Content-Type": "text/html; charset=utf-8",
-        "Content-Security-Policy": "sandbox allow-scripts; frame-ancestors 'none'; " + result.policy,
+        "Content-Security-Policy": result.sandbox + "frame-ancestors 'none'; " + result.policy,
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
         "Referrer-Policy": "no-referrer",

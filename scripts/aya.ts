@@ -167,16 +167,28 @@ async function preview(token: string, profile: string, route: string) {
     (await import("../apps/webclient/site-controls.ts")).buildSiteControls(stories),
   );
   const path = "/" + randomUUID();
-  const server = createServer((req, res) => {
-    if (req.method !== "GET" || req.url !== path || req.headers.host !== "127.0.0.1:" + port) {
+  const { serveStoryPdf } = await import("../apps/webclient/src/server/story-pdf.ts");
+  const server = createServer(async (req, res) => {
+    if (req.method !== "GET" || req.url?.split("?")[0] !== path || req.headers.host !== "127.0.0.1:" + port) {
       res.writeHead(404).end();
+      return;
+    }
+    const pdf = new URLSearchParams(req.url.split("?")[1]).get("aya-pdf");
+    if (pdf !== null && data.story !== undefined) {
+      try {
+        const response = await serveStoryPdf(data.story.content ?? "", pdf);
+        const bytes = await response.arrayBuffer();
+        res.writeHead(response.status, Object.fromEntries(response.headers)).end(Buffer.from(bytes));
+      } catch {
+        res.writeHead(502).end();
+      }
       return;
     }
     res.writeHead(200, {
       "Content-Type": "text/html; charset=utf-8",
       "Cache-Control": "no-store",
       "Referrer-Policy": "no-referrer",
-      "Content-Security-Policy": "sandbox allow-scripts; frame-ancestors 'none'; " + result.policy,
+      "Content-Security-Policy": result.sandbox + "frame-ancestors 'none'; " + result.policy,
     });
     res.end(result.html);
   });
