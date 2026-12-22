@@ -139,7 +139,13 @@ export function LocalizationsDialog(props: LocalizationsDialogProps) {
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         render={(renderProps) => (
-                          <Button {...renderProps} variant="ghost" size="icon-sm" disabled={isBusy}>
+                          <Button
+                            {...renderProps}
+                            aria-label={`${t("ContentEditor.More options")} · ${data.name}`}
+                            variant="ghost"
+                            size="icon-sm"
+                            disabled={isBusy}
+                          >
                             <MoreHorizontal className="size-4" />
                           </Button>
                         )}
@@ -161,12 +167,19 @@ export function LocalizationsDialog(props: LocalizationsDialogProps) {
                       size="icon-sm"
                       onClick={() => setConfirmAction({ type: "auto-translate", locale: code })}
                       disabled={hasTranslation || isCurrent || isBusy}
+                      aria-label={`${t("ContentEditor.Auto-translate")} · ${data.name}`}
                       title={t("ContentEditor.Auto-translate")}
                     >
                       {isTranslating ? <Loader2 className="size-4 animate-spin" /> : <Sparkles className="size-4" />}
                     </Button>
 
-                    <Button variant="ghost" size="sm" onClick={() => handleSwitch(code)} disabled={isCurrent || isBusy}>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      aria-label={`${t("ContentEditor.Switch")} · ${data.name}`}
+                      onClick={() => handleSwitch(code)}
+                      disabled={isCurrent || isBusy}
+                    >
                       <ArrowRightLeft className="mr-1 size-3.5" />
                       {t("ContentEditor.Switch")}
                     </Button>

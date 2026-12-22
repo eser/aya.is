@@ -86,7 +86,13 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
             alt={t("CoverDesigner.Selected background")}
             className={styles.selectedImagePreviewImg}
           />
-          <Button variant="destructive" size="icon" className={styles.selectedImageClear} onClick={handleClearImage}>
+          <Button
+            aria-label={`${t("Common.Remove")} · ${t("CoverDesigner.Background Image")}`}
+            variant="destructive"
+            size="icon"
+            className={styles.selectedImageClear}
+            onClick={handleClearImage}
+          >
             <X className="size-4" />
           </Button>
         </div>
@@ -104,6 +110,7 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
       <div className={styles.searchInputWrapper}>
         <Input
           className={styles.searchInput}
+          aria-label={t("CoverDesigner.Search images...")}
           placeholder={t("CoverDesigner.Search images...")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
@@ -112,6 +119,7 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
         <Button
           variant="outline"
           size="icon"
+          aria-label={t("Search.Search")}
           className={styles.searchButton}
           onClick={handleSearch}
           disabled={isLoading || query.trim().length === 0}
@@ -121,7 +129,8 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
       </div>
 
       {isLoading && (
-        <div className={styles.loadingSpinner}>
+        <div role="status" className={styles.loadingSpinner}>
+          <span className="sr-only">{t("Common.Loading")}</span>
           <Loader2 className="size-6 animate-spin text-muted-foreground" />
         </div>
       )}
@@ -139,7 +148,7 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
             >
               <img
                 src={photo.urls.small}
-                alt={photo.alt_description ?? photo.description ?? "Background image"}
+                alt={photo.alt_description ?? photo.description ?? t("CoverDesigner.Background Image")}
                 className={styles.imageGridItemImg}
               />
               <div className={styles.imageGridItemOverlay}>
@@ -152,7 +161,9 @@ export function BackgroundImagePicker(props: BackgroundImagePickerProps) {
       )}
 
       {!isLoading && hasSearched && searchResults.length === 0 && (
-        <p className={styles.noResults}>{t("CoverDesigner.No images found")}</p>
+        <p role="status" className={styles.noResults}>
+          {t("CoverDesigner.No images found")}
+        </p>
       )}
 
       {!hasSearched && <p className={styles.searchHint}>{t("CoverDesigner.Search for images to use as background")}</p>}

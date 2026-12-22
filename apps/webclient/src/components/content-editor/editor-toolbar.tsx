@@ -121,6 +121,7 @@ export function EditorToolbar(props: EditorToolbarProps) {
           <TooltipTrigger
             render={
               <Button
+                aria-pressed={viewMode === "editor"}
                 variant={viewMode === "editor" ? "secondary" : "ghost"}
                 size="icon-sm"
                 onClick={() => onViewModeChange("editor")}
@@ -137,6 +138,7 @@ export function EditorToolbar(props: EditorToolbarProps) {
           <TooltipTrigger
             render={
               <Button
+                aria-pressed={viewMode === "split"}
                 variant={viewMode === "split" ? "secondary" : "ghost"}
                 size="icon-sm"
                 onClick={() => onViewModeChange("split")}
@@ -153,6 +155,7 @@ export function EditorToolbar(props: EditorToolbarProps) {
           <TooltipTrigger
             render={
               <Button
+                aria-pressed={viewMode === "preview"}
                 variant={viewMode === "preview" ? "secondary" : "ghost"}
                 size="icon-sm"
                 onClick={() => onViewModeChange("preview")}

@@ -46,7 +46,7 @@ export function ImageUploadModal(props: ImageUploadModalProps) {
   const [selectedFile, setSelectedFile] = React.useState<File | null>(null);
   const [altText, setAltText] = React.useState("");
   const [isDragging, setIsDragging] = React.useState(false);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const hintId = React.useId();
 
   const resetState = () => {
     setUploadState({ status: "idle" });
@@ -169,9 +169,6 @@ export function ImageUploadModal(props: ImageUploadModalProps) {
     setSelectedFile(null);
     setUploadState({ status: "idle" });
     setAltText("");
-    if (fileInputRef.current !== null) {
-      fileInputRef.current.value = "";
-    }
   };
 
   return (
@@ -184,36 +181,39 @@ export function ImageUploadModal(props: ImageUploadModalProps) {
 
         <div className="space-y-4">
           {selectedFile === null ? (
-            <div
+            <label
               className={cn(styles.uploadDropzone, isDragging && styles.uploadDropzoneActive)}
               onDrop={handleDrop}
               onDragOver={handleDragOver}
               onDragLeave={handleDragLeave}
-              onClick={() => fileInputRef.current?.click()}
             >
               <Upload className="mb-2 size-8 text-muted-foreground" />
-              <p className="text-sm font-medium">{t("ContentEditor.Drop an image here or click to browse")}</p>
-              <p className="text-xs text-muted-foreground">{t("ContentEditor.JPEG, PNG, GIF, or WebP up to 50MB")}</p>
+              <span className="text-sm font-medium">{t("ContentEditor.Drop an image here or click to browse")}</span>
+              <span id={hintId} className="text-xs text-muted-foreground">
+                {t("ContentEditor.JPEG, PNG, GIF, or WebP up to 50MB")}
+              </span>
               <input
-                ref={fileInputRef}
                 type="file"
-                className="hidden"
+                className="sr-only"
+                aria-label={t("ContentEditor.Drop an image here or click to browse")}
+                aria-describedby={hintId}
                 accept={ALLOWED_TYPES.join(",")}
                 onChange={handleInputChange}
               />
-            </div>
+            </label>
           ) : (
             <div className="space-y-4">
               <div className={styles.uploadPreview}>
                 <img
                   src={sanitizeImageSrc(URL.createObjectURL(selectedFile))}
-                  alt="Preview"
+                  alt={selectedFile.name}
                   className={styles.uploadPreviewImage}
                 />
                 <Button
                   variant="ghost"
                   size="icon-xs"
                   className="absolute top-2 right-2 bg-background/80"
+                  aria-label={`${t("Common.Remove")} · ${selectedFile.name}`}
                   onClick={handleRemoveFile}
                 >
                   <X className="size-3" />
@@ -233,17 +233,21 @@ export function ImageUploadModal(props: ImageUploadModalProps) {
             </div>
           )}
 
-          {uploadState.status === "error" && <p className="text-sm text-destructive">{uploadState.message}</p>}
+          {uploadState.status === "error" && (
+            <p role="alert" className="text-sm text-destructive">
+              {uploadState.message}
+            </p>
+          )}
 
           {uploadState.status === "uploading" && (
-            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+            <div role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
               <Loader2 className="size-4 animate-spin" />
               {t("ContentEditor.Uploading...")}
             </div>
           )}
 
           {uploadState.status === "success" && (
-            <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+            <div role="status" className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
               <ImageIcon className="size-4" />
               {t("ContentEditor.Image uploaded successfully")}
             </div>
