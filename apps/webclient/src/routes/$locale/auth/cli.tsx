@@ -1,5 +1,6 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
 import { SquareTerminal, LoaderCircle } from "lucide-react";
+import { Astronaut } from "@/components/widgets/astronaut";
 import { Logo } from "@/components/icons";
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
@@ -37,17 +38,21 @@ function Approval() {
   const finished = status === "done" || status === "denied";
   return (
     <div className={styles.stage}>
-      <aside className={styles.brand}>
+      <header className={styles.topbar}>
         <LocaleLink to="/">
           <Logo width={38} />
           AYA
         </LocaleLink>
-        <svg viewBox="0 0 800 340" preserveAspectRatio="none" aria-hidden="true">
-          {Array.from({ length: 13 }, (_, i) => (
-            <path key={i} d={`M -10 ${42 + i * 20} C 230 ${-75 + i * 34}, 420 ${225 - i * 10}, 810 ${28 + i * 23}`} />
-          ))}
-        </svg>
         <div>
+          <ModeToggle />
+          <LocaleSwitcher hash={linked === undefined ? undefined : "code=" + linked} />
+        </div>
+      </header>
+      <aside className={styles.brand}>
+        <div className={styles.art} aria-hidden="true">
+          <Astronaut />
+        </div>
+        <div className={styles.caption}>
           <p>{t("CLI.Headline")}</p>
           <span>{t("CLI.Description")}</span>
         </div>
@@ -139,10 +144,6 @@ function Approval() {
       <footer className={styles.footer}>
         <LocaleLink to="/aya/privacy-policy">{t("Layout.Privacy Policy")}</LocaleLink>
         <LocaleLink to="/aya/terms-of-service">{t("Layout.Terms of Service")}</LocaleLink>
-        <div>
-          <ModeToggle />
-          <LocaleSwitcher hash={linked === undefined ? undefined : "code=" + linked} />
-        </div>
       </footer>
     </div>
   );

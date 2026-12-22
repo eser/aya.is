@@ -1,33 +1,49 @@
 @reference "@/theme.css";
+
 .stage {
-  @apply grid min-h-svh bg-muted/60 text-foreground;
-  grid-template-rows: auto 1fr auto;
+  @apply mx-auto grid min-h-svh max-w-6xl bg-background px-4 text-foreground sm:px-8;
+  grid-template-rows: auto auto 1fr auto;
+}
+.topbar {
+  @apply col-span-full flex items-center justify-between gap-3 py-5;
+}
+.topbar a {
+  @apply inline-flex items-center gap-2 text-xl font-bold text-foreground no-underline;
+}
+.topbar > div {
+  @apply flex items-center gap-2;
 }
 .brand {
-  @apply flex flex-col justify-between gap-6 p-6 text-white;
-  background: #103c34;
+  @apply grid min-w-0 justify-items-center text-center;
 }
-.brand a {
-  @apply inline-flex w-fit items-center gap-3 text-2xl font-bold text-white no-underline;
+.art {
+  @apply relative w-28;
 }
-.brand svg:first-child {
-  color: #a4eead;
+.art img,
+.art svg {
+  @apply h-auto w-full;
 }
-.brand > svg,
-.brand > div {
+.art img {
+  padding: 12.5%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .art img {
+    animation: none;
+  }
+}
+.caption {
   @apply hidden;
 }
-.brand p {
-  @apply mb-4 max-w-lg font-serif text-5xl leading-tight;
-  font-size: clamp(2.6rem, 4.4vw, 5rem);
+.caption p {
+  @apply mb-2 font-serif text-3xl;
   text-wrap: balance;
 }
-.brand span {
-  @apply block max-w-md text-lg leading-relaxed;
-  color: #d5ecdf;
+.caption span {
+  @apply block max-w-sm leading-relaxed text-muted-foreground;
+  text-wrap: balance;
 }
 .content {
-  @apply grid min-w-0 place-items-center px-4 py-8;
+  @apply grid min-w-0 place-items-center py-4;
 }
 .panel {
   @apply w-full min-w-0 max-w-md rounded-3xl border bg-card p-6 shadow-sm sm:p-9;
@@ -81,31 +97,24 @@
   @apply mt-2;
 }
 .footer {
-  @apply col-span-full flex flex-wrap items-center gap-x-6 gap-y-3 border-t px-6 py-4 text-sm text-muted-foreground sm:px-12;
+  @apply col-span-full flex flex-wrap justify-center gap-x-6 gap-y-2 py-6 text-sm text-muted-foreground;
 }
 .footer a {
   @apply no-underline hover:underline;
 }
-.footer > div {
-  @apply ms-auto flex items-center gap-2;
-}
 @media (min-width: 960px) {
   .stage {
-    grid-template-columns: 52fr 48fr;
-    grid-template-rows: 1fr auto;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto 1fr auto;
+    @apply gap-x-12;
   }
   .brand {
-    padding: clamp(2.5rem, 5vw, 6rem);
+    @apply content-center gap-4;
   }
-  .brand > div {
+  .art {
+    width: min(100%, 48svh, 26rem);
+  }
+  .caption {
     @apply block;
-  }
-  .brand > svg {
-    @apply block fill-none stroke-current opacity-40;
-    margin-inline: calc(-1 * clamp(2.5rem, 5vw, 6rem));
-    height: clamp(10rem, 34vh, 26rem);
-  }
-  .content {
-    @apply px-10;
   }
 }
