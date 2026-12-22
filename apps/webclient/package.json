@@ -17,7 +17,7 @@
     "test:ci": "CI=true vitest run"
   },
   "dependencies": {
-    "@base-ui/react": "^1.7.0",
+    "@base-ui/react": "^1.10.0",
     "@fontsource-variable/nunito-sans": "^5.3.0",
     "@fontsource/bree-serif": "^5.3.0",
     "@mdx-js/mdx": "^3.1.1",
