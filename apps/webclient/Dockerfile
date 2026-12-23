@@ -31,6 +31,7 @@ WORKDIR /monorepo
 # Workspace manifests first (better layer caching): lockfile, workspace file, registry config and package manifests
 COPY ./package.json ./pnpm-lock.yaml ./pnpm-workspace.yaml ./.npmrc ./
 COPY ./patches ./patches
+COPY ./apps/cli/package.json ./apps/cli/package.json
 COPY ./apps/webclient/package.json ./apps/webclient/package.json
 
 # Install the webclient workspace package and its dependencies (store cached across builds)

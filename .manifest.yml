@@ -94,6 +94,10 @@ workflows:
           command: pnpm lint:scripts
           timeout: 60
       - shell:
+          name: cli-test
+          command: pnpm --filter @eserstack/aya test
+          timeout: 60
+      - shell:
           name: webclient-typecheck
           command: pnpm typecheck
           workingDirectory: ./apps/webclient/

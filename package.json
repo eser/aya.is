@@ -1,18 +1,15 @@
 {
   "private": true,
-  "bin": {
-    "aya": "scripts/aya.ts"
-  },
   "type": "module",
   "scripts": {
-    "aya": "node scripts/aya.ts",
+    "aya": "node apps/cli/aya.ts",
     "dev": "pnpm --filter @aya/webclient dev",
     "build": "pnpm --filter @aya/webclient build",
     "start": "pnpm --filter @aya/webclient start",
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "lint": "pnpm --filter @aya/webclient lint && pnpm lint:scripts",
-    "lint:scripts": "oxlint scripts",
+    "lint:scripts": "oxlint scripts apps/cli/*.ts apps/webclient/build-cli.ts",
     "typecheck": "pnpm --filter @aya/webclient typecheck",
     "test": "pnpm --filter @aya/webclient test"
   },

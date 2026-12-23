@@ -1,0 +1,199 @@
+name: AYA CLI
+
+on:
+  push:
+    tags: ["aya-cli-v*"]
+    branches: [main]
+    paths:
+      - "apps/cli/**"
+      - "apps/webclient/**"
+      - "package.json"
+      - "pnpm-*.yaml"
+      - "patches/**"
+      - ".github/workflows/cli.yml"
+  pull_request:
+    paths:
+      - "apps/cli/**"
+      - "apps/webclient/**"
+      - "package.json"
+      - "pnpm-*.yaml"
+      - "patches/**"
+      - ".github/workflows/cli.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cli-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Check release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(node -p 'require("./apps/cli/package.json").version')
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && "$GITHUB_REF_NAME" == "aya-cli-v$version" ]]
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @eserstack/aya test
+      - run: pnpm --filter @eserstack/aya build
+      - run: pnpm --filter @eserstack/aya test
+        env:
+          AYA_TEST_BUNDLE: "1"
+      - name: Pack the tested CLI
+        working-directory: apps/cli
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+          mv "$RUNNER_TEMP"/eserstack-aya-*.tgz aya.tgz
+      - uses: actions/upload-artifact@v6
+        with:
+          name: cli-package
+          path: apps/cli/aya.tgz
+          if-no-files-found: error
+
+  native:
+    needs: package
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, platform: linux-x64 }
+          - { runner: ubuntu-24.04-arm, platform: linux-arm64 }
+          - { runner: macos-15, platform: darwin-arm64 }
+          - { runner: macos-15-intel, platform: darwin-x64 }
+          - { runner: windows-2025, platform: win32-x64 }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26.14.0
+      - uses: actions/download-artifact@v7
+        with:
+          name: cli-package
+      - name: Build and test the standalone executable
+        shell: bash
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          set -euo pipefail
+          test "$(node -p 'process.platform + "-" + process.arch')" = "$PLATFORM"
+          tar -xzf aya.tgz
+          cd package
+          node --build-sea=../apps/cli/sea.json
+          binary=aya
+          if [[ "$RUNNER_OS" == Windows ]]; then
+            binary=aya.exe
+            if [[ ! -f dist/aya.exe ]]; then mv dist/aya dist/aya.exe; fi
+          elif [[ "$RUNNER_OS" == macOS ]]; then
+            codesign --force --sign - dist/aya
+          fi
+          test "$(dist/$binary --version)" = "$(node -p 'require("./package.json").version')"
+          AYA_TEST_BINARY=$(node -p "require('node:path').resolve('dist/$binary')")
+          export AYA_TEST_BINARY
+          node --test ../apps/cli/aya.test.ts
+          cd dist
+          tar -czf "../../aya-$PLATFORM.tar.gz" "$binary" LICENSE
+      - uses: actions/upload-artifact@v6
+        with:
+          name: binary-${{ matrix.platform }}
+          path: aya-*.tar.gz
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/aya-cli-v')
+    needs: native
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: binary-*
+          merge-multiple: true
+          path: assets
+      - name: Verify release inputs and publish archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node apps/cli/formula.ts assets > aya.rb
+          ruby -c aya.rb
+          cd assets
+          test -s aya-win32-x64.tar.gz
+          sha256sum aya-*.tar.gz > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
+            --title "AYA CLI ${GITHUB_REF_NAME#aya-cli-}" --generate-notes aya-*.tar.gz SHA256SUMS
+      - uses: actions/upload-artifact@v6
+        with:
+          name: formula
+          path: aya.rb
+
+  npm:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v7
+        with:
+          name: cli-package
+      - run: pnpm publish ./aya.tgz --access public --provenance --no-git-checks
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+  homebrew:
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: eser/homebrew-tap
+          token: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          ref: main
+      - uses: actions/download-artifact@v7
+        with:
+          name: formula
+          path: Formula
+      - name: Update only the AYA formula
+        env:
+          RELEASE_AUTHOR: ${{ github.actor }}
+          RELEASE_AUTHOR_ID: ${{ github.actor_id }}
+        run: |
+          git config user.name "$RELEASE_AUTHOR"
+          git config user.email "$RELEASE_AUTHOR_ID+$RELEASE_AUTHOR@users.noreply.github.com"
+          git add -- Formula/aya.rb
+          if git diff --cached --quiet; then exit 0; fi
+          git commit -m "aya ${GITHUB_REF_NAME#aya-cli-v}"
+          git push origin HEAD:main

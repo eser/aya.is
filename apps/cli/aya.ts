@@ -9,9 +9,12 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { text } from "node:stream/consumers";
 
+import metadata from "./package.json" with { type: "json" };
 import { encodeFile, planSite, readSite } from "./site-sync.ts";
 
-const usage = `aya login [--no-open]          Approve full account access in your browser
+declare const __AYA_BUNDLED__: boolean;
+const usage = `aya --version                  Show the installed version
+aya login [--no-open]          Approve full account access in your browser
 aya status | logout            Check identity or revoke this terminal session
 aya token                      Write the bearer token to a pipe for an MCP client
 aya api METHOD /tr/path [JSON] Call any AYA API endpoint. Use - for stdin
@@ -51,7 +54,8 @@ type Session = { token: string; expires_at: number; api: string };
 async function session() {
   const meta = await stat(file).catch(() => null);
   if (meta === null) return null;
-  if (!meta.isFile() || (meta.mode & 0o077) !== 0) throw new Error("Expected a private credential file (0600)");
+  if (!meta.isFile() || (process.platform !== "win32" && (meta.mode & 0o077) !== 0))
+    throw new Error("Expected a private credential file (0600)");
   const stored = JSON.parse(await readFile(file, "utf8")) as Session;
   if (stored.api !== api) throw new Error("Saved login belongs to another API origin");
   return stored;
@@ -151,8 +155,8 @@ async function rpc(token: string | undefined, method: string, params: unknown) {
 }
 
 async function preview(token: string, profile: string, route: string) {
-  const { publishedFiles, renderWebsite } = await import("../apps/webclient/src/lib/website.ts");
-  const { siteData } = await import("../apps/webclient/src/lib/site-data.ts");
+  const { publishedFiles, renderWebsite } = await import("../webclient/src/lib/website.ts");
+  const { siteData } = await import("../webclient/src/lib/site-data.ts");
   const parts = route.split("/").filter(Boolean);
   if (
     parts.length > 2 ||
@@ -163,11 +167,14 @@ async function preview(token: string, profile: string, route: string) {
   const workspace = await request("/" + locale + "/files?slug=" + encodeURIComponent(profile), "GET", token);
   const data = await siteData(api + "/" + locale, locale, profile, parts);
   if (data === null) throw new Error("Public content unavailable");
-  const result = await renderWebsite(publishedFiles(workspace.data.files), data, async (stories) =>
-    (await import("../apps/webclient/site-controls.ts")).buildSiteControls(stories),
-  );
+  // The bundled CLI resolves the renderer’s virtual modules at build time.
+  const controls =
+    typeof __AYA_BUNDLED__ === "undefined"
+      ? (await import("../webclient/site-controls.ts")).buildSiteControls
+      : undefined;
+  const result = await renderWebsite(publishedFiles(workspace.data.files), data, controls);
   const path = "/" + randomUUID();
-  const { serveStoryPdf } = await import("../apps/webclient/src/server/story-pdf.ts");
+  const { serveStoryPdf } = await import("../webclient/src/server/story-pdf.ts");
   const server = createServer(async (req, res) => {
     if (req.method !== "GET" || req.url?.split("?")[0] !== path || req.headers.host !== "127.0.0.1:" + port) {
       res.writeHead(404).end();
@@ -222,6 +229,7 @@ async function transfer(token: string, action: string, params: string[]) {
 
 async function main() {
   const [command, action, arg, input] = process.argv.slice(2);
+  if (command === "--version" || command === "-v") return metadata.version;
   if (command === undefined || ["--help", "help", "-h"].includes(command)) return usage;
   const saved = await session();
   if (command === "login") {

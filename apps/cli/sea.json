@@ -1,0 +1,6 @@
+{
+  "main": "dist/aya.mjs",
+  "mainFormat": "module",
+  "output": "dist/aya",
+  "disableExperimentalSEAWarning": true
+}

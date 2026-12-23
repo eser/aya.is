@@ -1,4 +1,5 @@
 packages:
+  - apps/cli
   - apps/webclient
 
 # speedy-router 0.1.25 implements the 1.171.25 router API. Keep the runtime aliases in vite.config.ts.

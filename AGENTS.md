@@ -40,6 +40,7 @@ Use the `mcp__claude-in-chrome__*` tools to browse and to check a change in the 
 ```
 aya.is/
 ├── apps/
+│   ├── cli/                      # @eserstack/aya terminal client
 │   ├── webclient/                # TanStack Start frontend (Node.js + pnpm)
 │   │   └── src/
 │   │       ├── routes/           # File-based routing
@@ -79,7 +80,7 @@ make ok               # All quality checks (includes frontend tests; its Go lint
 
 ### Tooling override (this project)
 
-This project runs on **Node.js (24+) and pnpm** (workspace: root + `apps/webclient`). It uses **oxlint**, **oxfmt**, the
+This project runs on **Node.js (24+) and pnpm** (workspace: root + `apps/webclient` + `apps/cli`). It uses **oxlint**, **oxfmt**, the
 native **TypeScript 7** `tsc` and **Vitest** instead of Deno's built-in tooling. Deno is only used to install and run the
 `eser` CLI (git hook runner, published on JSR), nothing else. The `tooling-standards` skill documents the same stack.
 

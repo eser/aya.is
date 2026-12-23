@@ -1,4 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
 import { mkdir, symlink, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
@@ -8,6 +9,12 @@ import { join } from "node:path";
 import { text } from "node:stream/consumers";
 import test from "node:test";
 import { promisify } from "node:util";
+
+const cli = process.env.AYA_TEST_BINARY ?? process.execPath;
+const prefix =
+  process.env.AYA_TEST_BINARY === undefined
+    ? [fileURLToPath(new URL(process.env.AYA_TEST_BUNDLE === "1" ? "./dist/aya.mjs" : "./aya.ts", import.meta.url))]
+    : [];
 
 test("CLI routes named and generic commands through the same tools and keeps tokens on the API origin", async (t) => {
   const directory = await mkdtemp(join(tmpdir(), "aya-test-"));
@@ -33,7 +40,7 @@ test("CLI routes named and generic commands through the same tools and keeps tok
   const api = "http://127.0.0.1:" + address.port;
   await writeFile(join(directory, "session.json"), JSON.stringify({ api, token: "test-only" }), { mode: 0o600 });
   const run = async (...args: string[]) =>
-    await promisify(execFile)(process.execPath, ["scripts/aya.ts", ...args], {
+    await promisify(execFile)(cli, [...prefix, ...args], {
       env: { ...process.env, AYA_CONFIG_DIR: directory, AYA_API_URL: api, AYA_WEB_URL: api },
     });
   const input = JSON.stringify({ profile: "test", revision: 2 });
@@ -84,7 +91,7 @@ test("sync updates only the draft and mirrors only _site/ on request", async (t)
   const api = "http://127.0.0.1:" + address.port;
   await writeFile(join(root, "session.json"), JSON.stringify({ api, token: "test-only" }), { mode: 0o600 });
   const run = (...args: string[]) =>
-    promisify(execFile)(process.execPath, ["scripts/aya.ts", "site", "sync", "eser", dir, ...args], {
+    promisify(execFile)(cli, [...prefix, "site", "sync", "eser", dir, ...args], {
       env: { ...process.env, AYA_LOCALE: "en", AYA_CONFIG_DIR: root, AYA_API_URL: api },
     });
   assert.deepEqual(JSON.parse((await run("--delete", "--dry-run")).stdout).removed, ["_site/old"]);
@@ -104,7 +111,7 @@ test("sync updates only the draft and mirrors only _site/ on request", async (t)
   await writeFile(join(dir, "index.html"), "new");
   await assert.rejects(run(), /changed/);
   assert.equal(writes, 3);
-  await symlink(join(root, "session.json"), join(dir, "link"));
+  await symlink(root, join(dir, "link"), process.platform === "win32" ? "junction" : "dir");
   await assert.rejects(run(), /Unsupported link/);
   await rm(join(dir, "link"));
   await writeFile(join(dir, ".env"), "private");
@@ -128,7 +135,7 @@ test("login prints only the comparison code and handles rejection", async (t) =>
   assert(address !== null && typeof address === "object");
   const api = "http://127.0.0.1:" + address.port;
   await assert.rejects(
-    promisify(execFile)(process.execPath, ["scripts/aya.ts", "login", "--no-open"], {
+    promisify(execFile)(cli, [...prefix, "login", "--no-open"], {
       env: { ...process.env, AYA_CONFIG_DIR: root, AYA_API_URL: api, AYA_WEB_URL: api, AYA_LOCALE: "en" },
     }),
     (error: Error & { stdout: string }) => {
@@ -139,4 +146,54 @@ test("login prints only the comparison code and handles rejection", async (t) =>
     },
   );
   await assert.rejects(readFile(join(root, "session.json")), /ENOENT/);
+});
+
+test("site preview renders AYA controls and Markdown outside the checkout", { timeout: 30000 }, async (t) => {
+  const root = await mkdtemp(join(tmpdir(), "aya-preview-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const server = createServer((req, res) => {
+    const files = { "_site/page.html": { binary: false, content: "{{ theme-menu }}{{ page-reader }}" } };
+    const data =
+      req.url === "/en/files?slug=eser"
+        ? { files }
+        : req.url === "/en/profiles/eser"
+          ? { slug: "eser", title: "Eser" }
+          : req.url === "/en/profiles/eser/pages/cv"
+            ? {
+                visibility: "public",
+                title: "CV",
+                content: "## Role *(2026)*\n\n\x60\x60\x60ts\nconst x = 1\n\x60\x60\x60",
+              }
+            : [];
+    res.end(JSON.stringify({ data }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address !== null && typeof address === "object");
+  const api = "http://127.0.0.1:" + address.port;
+  await writeFile(join(root, "session.json"), JSON.stringify({ api, token: "test-only" }), { mode: 0o600 });
+  const child = execFile(cli, [...prefix, "site", "preview", "eser", "/cv"], {
+    cwd: root,
+    env: { ...process.env, AYA_LOCALE: "en", AYA_API_URL: api, AYA_CONFIG_DIR: root },
+  });
+  t.after(() => {
+    child.kill();
+  });
+  const url = await new Promise<string>((resolve, reject) => {
+    let error = "";
+    child.stderr?.on("data", (chunk) => {
+      error += chunk.toString().slice(-800);
+    });
+    child.once("error", reject);
+    child.once("exit", () => reject(new Error(error.slice(-1000))));
+    child.stdout?.on("data", (chunk) => {
+      const link = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+\/[a-f0-9-]+/);
+      if (link !== null) resolve(link[0]);
+    });
+  });
+  const html = await (await fetch(url)).text();
+  assert(html.includes("<em>(2026)</em>"));
+  assert(html.includes("data-aya-menu"));
+  assert(html.includes("github-light github-dark"));
 });

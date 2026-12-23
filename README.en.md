@@ -5,6 +5,8 @@
 
 (For Turkish please click [here](README.md))
 
+[Install and use the AYA CLI](apps/cli/README.md)
+
 We are a close-knit and passionate community of individuals who share a common interest in open source software and open
 source data. United by our dedication to leveraging technology for the betterment of society, we joined forces following
 the devastating [February 2023 earthquake](https://en.wikipedia.org/wiki/2023_Turkey%E2%80%93Syria_earthquake) in

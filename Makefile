@@ -24,7 +24,8 @@ ok: ## Checks if the code is ok.
   pnpm test:ci && \
   cd ../../ && \
   pnpm fmt:check && \
-  pnpm lint:scripts
+  pnpm lint:scripts && \
+  pnpm --filter @eserstack/aya test
 
 .PHONY: build
 build: ## (Re)builds the containers.

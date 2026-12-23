@@ -1,0 +1,30 @@
+{
+  "name": "@eserstack/aya",
+  "version": "0.1.0",
+  "description": "Manage AYA profiles, files and custom sites from the terminal",
+  "homepage": "https://aya.is",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/eser/aya.is.git",
+    "directory": "apps/cli"
+  },
+  "bin": {
+    "aya": "dist/aya.mjs"
+  },
+  "files": [
+    "dist/aya.mjs",
+    "dist/LICENSE"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "node ../webclient/build-cli.ts",
+    "test": "node --test aya.test.ts"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
