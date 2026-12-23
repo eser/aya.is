@@ -1554,7 +1554,13 @@ type Querier interface {
 	GetPrivacyStateByUserID(ctx context.Context, arg GetPrivacyStateByUserIDParams) (*GetPrivacyStateByUserIDRow, error)
 	//GetProfileByID
 	//
-	//  SELECT p.id, p.slug, p.kind, p.profile_picture_uri, p.pronouns, p.properties, p.created_at, p.updated_at, p.deleted_at, p.approved_at, p.points, p.feature_relations, p.feature_links, p.default_locale, p.feature_qa, p.feature_discussions, p.option_story_discussions_by_default, p.feature_referrals, p.feature_applications, p.hidden_at, p.redacted_at, pt.profile_id, pt.locale_code, pt.title, pt.description, pt.properties, pt.search_vector
+	//  SELECT p.id, p.slug, p.kind, p.profile_picture_uri, p.pronouns, p.properties, p.created_at, p.updated_at, p.deleted_at, p.approved_at, p.points, p.feature_relations, p.feature_links, p.default_locale, p.feature_qa, p.feature_discussions, p.option_story_discussions_by_default, p.feature_referrals, p.feature_applications, p.hidden_at, p.redacted_at, pt.profile_id, pt.locale_code, pt.title, pt.description, pt.properties, pt.search_vector,
+	//         ARRAY(
+	//           SELECT RTRIM(tx.locale_code)::text
+	//           FROM "profile_tx" tx
+	//           WHERE tx.profile_id = p.id
+	//           ORDER BY (tx.locale_code = p.default_locale) DESC, tx.locale_code
+	//         )::text[] AS translation_locales
 	//  FROM "profile" p
 	//    INNER JOIN "profile_tx" pt ON pt.profile_id = p.id
 	//    AND pt.locale_code = (

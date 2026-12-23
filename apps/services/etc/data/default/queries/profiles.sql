@@ -88,7 +88,13 @@ WHERE p.id = sqlc.arg(id)
 LIMIT 1;
 
 -- name: GetProfileByID :one
-SELECT sqlc.embed(p), sqlc.embed(pt)
+SELECT sqlc.embed(p), sqlc.embed(pt),
+       ARRAY(
+         SELECT RTRIM(tx.locale_code)::text
+         FROM "profile_tx" tx
+         WHERE tx.profile_id = p.id
+         ORDER BY (tx.locale_code = p.default_locale) DESC, tx.locale_code
+       )::text[] AS translation_locales
 FROM "profile" p
   INNER JOIN "profile_tx" pt ON pt.profile_id = p.id
   AND pt.locale_code = (

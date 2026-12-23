@@ -414,6 +414,7 @@ func (r *Repository) GetProfileByID(
 
 		ProfilePictureURI:               vars.ToStringPtr(row.Profile.ProfilePictureURI),
 		Pronouns:                        vars.ToStringPtr(row.Profile.Pronouns),
+		TranslationLocales:              row.TranslationLocales,
 		LocaleCode:                      strings.TrimRight(row.ProfileTx.LocaleCode, " "),
 		Title:                           row.ProfileTx.Title,
 		Description:                     row.ProfileTx.Description,

@@ -16,6 +16,7 @@ export interface Profile {
   description?: string | null;
   pronouns?: string | null;
   default_locale?: string;
+  translation_locales?: string[];
   profile_picture_uri?: string | null;
   links?: ProfileLink[];
   pages?: ProfilePage[];
