@@ -195,3 +195,57 @@ describe("AYA story reader", () => {
     expect(result.policy).not.toContain("frame-src");
   });
 });
+
+describe("public profile fields", () => {
+  it("uses the first safe public URL and escapes all profile values exactly once", async () => {
+    const profile: SiteData["profile"] = {
+      slug: "alice",
+      title: "A & B | Developer",
+      links: [
+        { kind: "github", visibility: "members", uri: "https://private.example" },
+        { kind: "github", visibility: "public", uri: "javascript:alert(1)" },
+        { kind: "github", visibility: "public", uri: "https://example.org/?a=1&b=2" },
+        { kind: "github", visibility: "public", uri: "https://second.example" },
+        { kind: "x", visibility: "public", uri: "https://user:pass@example.org" },
+      ],
+      pages: [
+        { slug: "cv", title: "<CV> {{ header }}", visibility: "public" },
+        { slug: "draft", title: "secret", visibility: "private" },
+        { slug: "secret", title: "hidden", visibility: "unlisted" },
+        { slug: "../escape", title: "unsafe", visibility: "public" },
+      ],
+      default_locale: "tr  ",
+      locale_code: "tr",
+      translation_locales: ["en", "tr", "unexpected", "pt-PT "],
+    };
+    const { html, sandbox } = await renderWebsite(
+      {
+        "index.html": text(
+          '<html>{{ profile.name }} {{ profile.locales }} <nav>{{ profile.pages }}</nav><a href="{{ profile.link.github }}">{{ profile.link.x }}{{ profile.link.linkedin }}</a>{{ site.domain }}</html>',
+        ),
+      },
+      { ...data, profile, previewDomain: "alice.example" },
+    );
+    expect(html).toContain(
+      'A &amp; B tr en pt-PT <nav><a href="/tr/cv">&lt;CV&gt; {{ header }}</a></nav><a href="https://example.org/?a=1&amp;b=2"></a>alice.example',
+    );
+    expect(sandbox).toContain("sandbox");
+  });
+
+  it("supports older profiles, padded fallback locales and absent links", async () => {
+    const { html } = await renderWebsite(
+      {
+        "index.html": text(
+          "<html>{{ profile.name }}:{{ profile.locales }}:{{ profile.pages }}:{{ profile.link.youtube }}:{{ site.domain }}</html>",
+        ),
+      },
+      {
+        ...data,
+        profile: { ...data.profile, locale_code: "en  " },
+        domain: "site.example",
+        previewDomain: "ignored.example",
+      },
+    );
+    expect(html).toContain("Eser:en:::site.example");
+  });
+});

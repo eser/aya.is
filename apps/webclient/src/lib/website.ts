@@ -1,12 +1,20 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
+import { isValidLocale } from "./locale-utils.ts";
 import type { Profile, ProfilePage, StoryEx } from "@/modules/backend/types";
 
 export type FileTree = Record<string, { content: string; binary: boolean }>;
 export type SiteData = {
   domain?: string;
+  previewDomain?: string;
   siteTheme?: import("./site-theme.ts").SiteTheme;
   locale: string;
-  profile: Pick<Profile, "title" | "description" | "slug" | "profile_picture_uri">;
+  profile: Pick<
+    Profile,
+    "title" | "description" | "slug" | "profile_picture_uri" | "translation_locales" | "default_locale" | "locale_code"
+  > & {
+    links?: Pick<NonNullable<Profile["links"]>[number], "kind" | "visibility" | "uri">[];
+    pages?: Pick<ProfilePage, "title" | "slug" | "visibility">[];
+  };
   stories: StoryEx[];
   story?: StoryEx;
   page?: ProfilePage;
@@ -68,6 +76,25 @@ function escapeText(value: string | null | undefined) {
     .replaceAll(">", "&gt;")
     .replaceAll('"', "&quot;")
     .replaceAll("'", "&#39;");
+}
+
+function profileFields(profile: SiteData["profile"]) {
+  const locales = new Set<string>();
+  for (const value of [profile.default_locale, ...(profile.translation_locales ?? []), profile.locale_code]) {
+    const code = value?.trim() ?? "";
+    if (isValidLocale(code)) locales.add(code);
+  }
+  const fields: Record<string, string> = {
+    "profile.name": profile.title.split(" | ", 1)[0]?.trim() ?? profile.title,
+    "profile.locales": [...locales].join(" "),
+  };
+  for (const link of profile.links ?? []) {
+    if (link.visibility !== "public" || typeof link.uri !== "string") continue;
+    const url = URL.parse(link.uri);
+    if (url === null || url.protocol !== "https:" || url.username !== "" || url.password !== "") continue;
+    fields["profile.link." + link.kind] ??= url.href;
+  }
+  return fields;
 }
 
 function asset(files: FileTree, name: string) {
@@ -136,6 +163,7 @@ export async function renderWebsite(
   const full = /^\s*(?:<!doctype\s+html|<html\b)/i.test(read(name));
   const source = full ? read(name) : read("layout.html");
   const profile = data.profile;
+  const profileValues = profileFields(profile);
   let remaining = 12 * 1024 * 1024;
   let operations = 20000;
   const chunks: string[] = [];
@@ -152,7 +180,7 @@ export async function renderWebsite(
       (_, key: string) => "{{ " + key.toLowerCase().replace(/-content$/, "-reader") + " }}",
     );
     let offset = 0;
-    const tokens = /\{\{\s*([a-z.-]+|asset "[^"\n]+")\s*\}\}|\{%\s*for story in stories\s*%\}/g;
+    const tokens = /\{\{\s*([a-z0-9.-]+|asset "[^"\n]+")\s*\}\}|\{%\s*for story in stories\s*%\}/g;
     for (let match = tokens.exec(input); match !== null; match = tokens.exec(input)) {
       append(input.slice(offset, match.index));
       const key = match[1];
@@ -170,6 +198,14 @@ export async function renderWebsite(
         if (key === readerKey) reader = true;
         markdownSlots.push(chunks.length);
         append("");
+      } else if (key === "profile.pages") {
+        for (const page of profile.pages ?? []) {
+          if (page.visibility !== "public" || !/^[a-zA-Z0-9_-]+$/.test(page.slug)) continue;
+          const href = "/" + encodeURIComponent(data.locale) + "/" + page.slug;
+          append(`<a href="${escapeText(href)}">${escapeText(page.title)}</a>`);
+        }
+      } else if (Object.hasOwn(profileValues, key)) {
+        append(escapeText(profileValues[key]));
       } else if (key === "story-list") {
         needsControls = true;
         if (list === undefined) {
@@ -209,7 +245,7 @@ export async function renderWebsite(
           "story.summary": story?.summary,
           "story.content": story?.content,
           "story.image": story?.story_picture_uri,
-          "site.domain": data.domain ?? profile.slug,
+          "site.domain": data.domain ?? data.previewDomain ?? profile.slug,
           "story.day": story?.published_at?.slice(0, 10),
           "story.date": story?.published_at,
           "story.url": "/" + encodeURIComponent(data.locale) + "/stories/" + encodeURIComponent(story?.slug ?? ""),
