@@ -2,6 +2,7 @@
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
+import { once } from "node:events";
 import { mkdir, symlink, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -150,7 +151,21 @@ test("login prints only the comparison code and handles rejection", async (t) =>
 
 test("site preview renders AYA controls and Markdown outside the checkout", { timeout: 30000 }, async (t) => {
   const root = await mkdtemp(join(tmpdir(), "aya-preview-"));
-  t.after(() => rm(root, { recursive: true, force: true }));
+  let preview: ReturnType<typeof execFile> | undefined;
+  t.after(async () => {
+    // Windows locks the working directory until the preview process exits.
+    if (
+      preview !== undefined &&
+      preview.pid !== undefined &&
+      preview.exitCode === null &&
+      preview.signalCode === null
+    ) {
+      const closed = once(preview, "close");
+      preview.kill();
+      await closed;
+    }
+    await rm(root, { recursive: true, force: true, maxRetries: 3 });
+  });
   const server = createServer((req, res) => {
     const files = { "_site/page.html": { binary: false, content: "{{ theme-menu }}{{ page-reader }}" } };
     const data =
@@ -177,9 +192,7 @@ test("site preview renders AYA controls and Markdown outside the checkout", { ti
     cwd: root,
     env: { ...process.env, AYA_LOCALE: "en", AYA_API_URL: api, AYA_CONFIG_DIR: root },
   });
-  t.after(() => {
-    child.kill();
-  });
+  preview = child;
   const url = await new Promise<string>((resolve, reject) => {
     let error = "";
     child.stderr?.on("data", (chunk) => {
