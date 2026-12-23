@@ -8,7 +8,7 @@ import type { Tree } from "./site-sync.ts";
 declare const __AYA_SITE_SKILL__: string;
 export async function instructions() {
   return typeof __AYA_SITE_SKILL__ === "undefined"
-    ? readFile(new URL("./skills/aya-site/SKILL.md", import.meta.url), "utf8")
+    ? readFile(new URL("./skills/aya-site.md", import.meta.url), "utf8")
     : __AYA_SITE_SKILL__;
 }
 

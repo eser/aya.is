@@ -14,7 +14,7 @@ await build({
   publicDir: false,
   plugins: [siteControlsPlugin()],
   define: {
-    __AYA_SITE_SKILL__: JSON.stringify(await readFile(resolve(root, "skills/aya-site/SKILL.md"), "utf8")),
+    __AYA_SITE_SKILL__: JSON.stringify(await readFile(resolve(root, "skills/aya-site.md"), "utf8")),
     __AYA_BUNDLED__: "true",
     "process.env.NODE_ENV": JSON.stringify("production"),
   },
