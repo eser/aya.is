@@ -4,7 +4,7 @@ Use `aya` to manage your AYA profile, files and custom website.
 
 ## Install
 
-After the first CLI release, choose one installation method.
+Choose one installation method.
 
 - With Node.js 24 or newer, run `npm install -g @eserstack/aya`.
 - On macOS or Linux, run `brew install eser/tap/aya`. Update with `brew upgrade eser/tap/aya`.
@@ -20,6 +20,14 @@ After the first CLI release, choose one installation method.
 | Linux   | ARM64         | aya-linux-arm64.tar.gz  |
 | Linux   | x64           | aya-linux-x64.tar.gz    |
 | Windows | x64           | aya-win32-x64.tar.gz    |
+
+## Build a personal site with an agent
+
+> Install `@eserstack/aya@latest` and use its `aya-site` skill to build my personal website.
+
+Read the skill with `aya skill aya-site` before login. It is also bundled in the npm package at
+`dist/skills/aya-site/SKILL.md`. Installation leaves global agent settings alone.
+The agent should show a draft and wait for approval before publishing.
 
 ## Get started
 
@@ -49,7 +57,7 @@ See the [release guide](https://github.com/eser/aya.is/blob/main/apps/cli/releas
 
 ## Local site projects
 
-Run `aya site init seyma seyma-site` after login. The directory must be new. Omit the profile to be prompted.
+Run `aya site init seyma seyma-site` after login. The directory must be new. Run `aya site init` without arguments to use the personal profile shown by `aya status`. If no personal profile can be identified, the CLI asks for a slug in interactive terminals.
 The CLI copies the profile’s existing `_site/` draft into `src/`, or generates a starter if empty.
 It creates `aya.json` with the profile, revision and domain, plus agent instructions and
 `.agents/skills/aya-site/SKILL.md`. Use `aya agent instructions` to read the bundled skill offline.

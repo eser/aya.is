@@ -24,8 +24,9 @@ aya mcp call NAME [JSON]       Call any MCP tool. Use - for stdin
 aya file list|read|edit|remove [JSON]
 aya file upload PROFILE REVISION PATH LOCAL_FILE
 aya file download PROFILE PATH LOCAL_FILE
-aya agent instructions         Print the bundled aya-site skill
-aya site init [PROFILE] [DIRECTORY]   Create a new local project from the draft or starter
+aya skill aya-site             Start here to build a personal website. Read the bundled skill offline
+aya agent instructions         Alias for aya skill aya-site
+aya site init [PROFILE] [DIRECTORY]   Create a local project, defaulting to your personal profile
 aya site dev [/stories/slug]   Preview local src, refresh to see edits
 aya domain list PROFILE        Show verified names and pending DNS records
 aya domain add|verify PROFILE HOST   Request records or verify ownership and routing
@@ -164,6 +165,26 @@ async function rpc(token: string | undefined, method: string, params: unknown) {
 function filesPath(profile: string) {
   return "/" + locale + "/files?slug=" + encodeURIComponent(profile);
 }
+async function currentSession(token: string) {
+  return (await request("/" + locale + "/sessions/_current", "GET", token)).data;
+}
+
+async function identity(token: string) {
+  const data = await currentSession(token);
+  if (data.authenticated !== true) throw new Error("Session ended. Run aya logout then aya login.");
+  const selected = data.selected_profile;
+  const profile =
+    selected?.kind === "individual" &&
+    typeof selected.slug === "string" &&
+    /^[a-zA-Z0-9_-]+$/.test(selected.slug) &&
+    selected.id === data.user.individual_profile_id &&
+    typeof selected.id === "string" &&
+    selected.id.length > 0
+      ? selected.slug
+      : null;
+  return { name: data.user.name, profile };
+}
+
 async function workspace(profile: string, token: string) {
   return (await request(filesPath(profile), "GET", token)).data;
 }
@@ -251,6 +272,12 @@ async function main() {
   const [command, action, arg, input] = process.argv.slice(2);
   if (command === "--version" || command === "-v") return metadata.version;
   if (command === undefined || ["--help", "help", "-h"].includes(command)) return usage;
+  if (command === "agent" && action === "instructions") return instructions();
+  if (command === "skill") {
+    if (action === undefined || action === "list") return "aya-site  Build a personal website with aya skill aya-site";
+    if (action === "aya-site" && arg === undefined) return instructions();
+    throw new Error("Available skill: aya skill aya-site");
+  }
   const saved = await session();
   if (command === "login") {
     if (saved !== null) throw new Error("Already signed in. Use aya logout first.");
@@ -261,7 +288,6 @@ async function main() {
     });
     return login(action !== "--no-open");
   }
-  if (command === "agent" && action === "instructions") return instructions();
   if (command === "domain") {
     if (!saved) throw new Error("Run aya login first.");
     if (
@@ -279,7 +305,7 @@ async function main() {
   }
   if (command === "site" && action === "init") {
     if (!saved) throw new Error("Run aya login first.");
-    const profile = arg ?? (await askProfile());
+    const profile = arg ?? (await identity(saved.token)).profile ?? (await askProfile());
     if (!/^[a-zA-Z0-9_-]+$/.test(profile) || process.argv.length > 6) throw new Error(usage);
     const space = await workspace(profile, saved.token);
     return initSite(profile, input ?? profile + "-site", space);
@@ -355,17 +381,15 @@ async function main() {
     return result.structuredContent?.manual ?? result.structuredContent ?? result.content;
   }
   if (saved === null) throw new Error("Run aya login first.");
-  const current = async () => (await request("/" + locale + "/sessions/_current", "GET", saved.token)).data;
+
   if (command === "logout") {
     await request("/" + locale + "/auth/logout", "POST", saved.token, {});
-    if ((await current()).authenticated === true) throw new Error("Session still active");
+    if ((await currentSession(saved.token)).authenticated === true) throw new Error("Session still active");
     await unlink(file);
     return "Signed out.";
   }
   if (command === "status") {
-    const data = await current();
-    if (data.authenticated !== true) throw new Error("Session ended. Run aya logout then aya login.");
-    return { api, name: data.user.name, expires: new Date(saved.expires_at * 1000).toISOString() };
+    return { api, ...(await identity(saved.token)), expires: new Date(saved.expires_at * 1000).toISOString() };
   }
   if (command === "token") {
     if (process.stdout.isTTY === true) throw new Error("Pipe the token directly to a trusted client.");

@@ -251,3 +251,65 @@ test("site preview renders AYA controls and Markdown outside the checkout", { ti
   assert(html.includes("data-aya-menu"));
   assert(html.includes("github-light github-dark"));
 });
+
+test("a personal site starts from the bundled skill and only the signed-in individual profile", async (t) => {
+  const cwd = await mkdtemp(join(tmpdir(), "aya-personal-"));
+  t.after(() => rm(cwd, { recursive: true, force: true }));
+  let selected: { id: string; kind: string; slug: string } | null = {
+    id: "personal",
+    kind: "individual",
+    slug: "alice",
+  };
+  const requests: string[] = [];
+  const server = createServer((req, res) => {
+    assert.equal(req.method, "GET");
+    assert.equal(req.headers.authorization, "Bearer test-only");
+    requests.push(req.url!);
+    if (req.url === "/en/sessions/_current")
+      return res.end(
+        JSON.stringify({
+          data: {
+            authenticated: true,
+            user: { name: "Alice", individual_profile_id: "personal" },
+            selected_profile: selected,
+          },
+        }),
+      );
+    assert.equal(req.url, "/en/files?slug=alice");
+    res.end(JSON.stringify({ data: { revision: 3, files: {}, domains: {} } }));
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => server.close());
+  const address = server.address();
+  assert(address !== null && typeof address === "object");
+  const api = "http://127.0.0.1:" + address.port;
+  const run = (...args: string[]) =>
+    promisify(execFile)(cli, [...prefix, ...args], {
+      cwd,
+      env: { ...process.env, AYA_API_URL: api, AYA_CONFIG_DIR: cwd, AYA_LOCALE: "en" },
+    });
+  const skill = (await run("skill", "aya-site")).stdout.trim();
+  assert.equal((await run("agent", "instructions")).stdout.trim(), skill);
+  await assert.rejects(run("skill", "other"), /Available skill/);
+  await assert.rejects(run("site", "init"), /aya login/);
+  assert.deepEqual(requests, []);
+  await writeFile(join(cwd, "session.json"), JSON.stringify({ api, token: "test-only", expires_at: 2000000000 }), {
+    mode: 0o600,
+  });
+  assert.equal(JSON.parse((await run("status")).stdout).profile, "alice");
+  await run("site", "init");
+  const dir = join(cwd, "alice-site");
+  assert.equal(JSON.parse(await readFile(join(dir, "aya.json"), "utf8")).profile, "alice");
+  assert.equal((await readFile(join(dir, ".agents/skills/aya-site/SKILL.md"), "utf8")).trim(), skill);
+  for (selected of [
+    null,
+    { id: "personal", kind: "organization", slug: "org" },
+    { id: "other", kind: "individual", slug: "bob" },
+  ]) {
+    await assert.rejects(run("site", "init"), /Specify a profile/);
+  }
+  assert.deepEqual(
+    requests.filter((path) => path.includes("/files")),
+    ["/en/files?slug=alice"],
+  );
+});
