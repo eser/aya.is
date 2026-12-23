@@ -114,3 +114,27 @@
     flex-basis: 100%;
   }
 }
+
+.domains {
+  @apply grid gap-3 border-b pb-4;
+}
+.domains [role="status"]:empty {
+  display: none;
+}
+.claim {
+  @apply grid min-w-0 gap-3 rounded-lg border bg-background p-4 text-sm;
+  overflow-wrap: anywhere;
+}
+.claim h3 {
+  @apply font-semibold;
+}
+.claim dl {
+  @apply grid gap-x-4 gap-y-2 rounded-md bg-muted p-3;
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.claim dd {
+  user-select: all;
+}
+.claim button {
+  @apply h-auto max-w-full justify-self-start whitespace-normal;
+}

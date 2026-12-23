@@ -30,6 +30,7 @@ import type { Snapshot } from "@/modules/backend/files";
 import { profileFilesQueryOptions } from "@/modules/backend/queries";
 import { useNavigation } from "@/modules/navigation/navigation-context";
 import { publishedFiles, renderWebsite, templates, type FileTree } from "@/lib/website";
+import { DomainSettings } from "./-domain-settings";
 import styles from "./-files.module.css";
 
 export const Route = createFileRoute("/$locale/$slug/settings/files")({ component: Spaces });
@@ -421,6 +422,17 @@ function Editor(props: { initial: Snapshot; locale: string; slug: string; setDir
         </Button>
       </div>
       <section className={styles.publish}>
+        <DomainSettings
+          locale={props.locale}
+          slug={props.slug}
+          onVerified={(host) => {
+            const updated = { ...snapshot.domains, [host]: false };
+            const next = { ...snapshot, domains: updated };
+            setSnapshot(next);
+            remember(snapshot === saved ? next : { ...saved, domains: updated });
+            choose(host);
+          }}
+        />
         <div className={styles.row}>
           <Globe size={18} />
           {domains.length === 0 ? (

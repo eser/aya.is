@@ -243,3 +243,11 @@ export const privacyStateQueryOptions = (locale: string) =>
       return status === "pending" || status === "processing" ? PRIVACY_POLL_INTERVAL_MS : false;
     },
   });
+
+export const profileDomainsQueryOptions = (locale: string, slug: string) =>
+  queryOptions({
+    queryKey: ["profile-domains", locale, slug],
+    queryFn: () => backend.profileDomains(locale, slug),
+    gcTime: 0,
+    retry: false,
+  });

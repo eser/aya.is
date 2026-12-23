@@ -18,3 +18,16 @@ export const saveFiles = (
     method: "PUT",
     body: JSON.stringify({ domain, revision, files, action }),
   });
+
+export type DomainResult = {
+  status: "listed" | "pending" | "verified" | "txt_pending" | "routing_pending";
+  domains: Record<string, boolean>;
+  pending: { domain: string; txt_name: string; txt_value: string }[];
+  target: { cname: string; ipv4: string; ipv6: string };
+};
+export const profileDomains = (locale: string, slug: string, action: "list" | "add" | "verify" = "list", domain = "") =>
+  fetcher<DomainResult>(
+    locale,
+    "/files/domains?slug=" + encodeURIComponent(slug),
+    action === "list" ? {} : { method: "POST", body: JSON.stringify({ action, domain }) },
+  );
