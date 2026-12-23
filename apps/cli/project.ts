@@ -44,7 +44,7 @@ const starter: Record<string, string> = {
   "layout.html":
     '<!doctype html>\n<html lang="{{ locale }}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>{{ title }}</title></head>\n<body>{{ header }}{{ content }}{{ footer }}</body></html>',
   "partials/header.html":
-    '<header><a href="/{{ locale }}">{{ profile.title }}</a>{{ theme-menu }}{{ language-menu }}</header>',
+    '<header><a href="/{{ locale }}">{{ profile.name }}</a>{{ profile.pages }}{{ theme-menu }}<span data-locales="{{ profile.locales }}">{{ language-menu }}</span></header>',
   "partials/footer.html": '<footer><a href="https://aya.is/{{ locale }}/{{ profile.slug }}">AYA</a></footer>',
   "index.html": "<main><h1>{{ profile.title }}</h1><p>{{ profile.description }}</p>{{ story-list }}</main>",
   "story.html": '<main><h1>{{ story.title }}</h1><article class="aya-markdown">{{ story-reader }}</article></main>',

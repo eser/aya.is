@@ -33,7 +33,7 @@ aya domain add|verify PROFILE HOST   Request records or verify ownership and rou
 aya site sync [PROFILE DIRECTORY] [--dry-run] [--delete]   Update the draft. --delete prunes remote-only _site/ entries
 aya site publish               Publish matching project draft to the verified domain in aya.json
 aya site preview [PROFILE] [/stories/slug]   Serve a private preview on loopback
-aya site help                  Read the AYA website authoring manual
+aya site help                  Read template fields, profile links, pages, locales and publication guidance
 aya site create|edit-file|publish|unpublish [JSON]
 
 aya file list '{"profile":"eser"}'
@@ -188,7 +188,7 @@ async function identity(token: string) {
 async function workspace(profile: string, token: string) {
   return (await request(filesPath(profile), "GET", token)).data;
 }
-async function preview(token: string, profile: string, route: string, local = false) {
+async function preview(token: string, profile: string, route: string, local = false, domain: string | null = null) {
   const { publishedFiles, renderWebsite } = await import("../webclient/src/lib/website.ts");
   const { siteData } = await import("../webclient/src/lib/site-data.ts");
   const parts = route.split("/").filter(Boolean);
@@ -206,8 +206,15 @@ async function preview(token: string, profile: string, route: string, local = fa
     typeof __AYA_BUNDLED__ === "undefined"
       ? (await import("../webclient/site-controls.ts")).buildSiteControls
       : undefined;
+  // Only domain controls isolation. Preview branding must never change the sandbox.
+  const published = Object.keys(snapshot.domains ?? {}).filter((host) => snapshot.domains[host] === true);
+  const previewDomain = domain ?? (published.length === 1 ? published[0] : undefined);
   const render = async () =>
-    renderWebsite(publishedFiles(local ? await readSite("src", file) : snapshot.files), data, controls);
+    renderWebsite(
+      publishedFiles(local ? await readSite("src", file) : snapshot.files),
+      { ...data, previewDomain },
+      controls,
+    );
   const initial = await render();
   const path = "/" + randomUUID();
   const { serveStoryPdf } = await import("../webclient/src/server/story-pdf.ts");
@@ -313,7 +320,7 @@ async function main() {
   if (command === "site" && action === "dev") {
     if (!saved) throw new Error("Run aya login first.");
     const config = await project();
-    return preview(saved.token, config.profile, arg ?? "/", true);
+    return preview(saved.token, config.profile, arg ?? "/", true, config.domain);
   }
   if (command === "site" && action === "publish" && arg === undefined) {
     if (!saved) throw new Error("Run aya login first.");
@@ -356,7 +363,10 @@ async function main() {
   }
   if (command === "site" && action === "preview") {
     if (saved === null) throw new Error("Run aya login first.");
-    if (arg === undefined || arg.startsWith("/")) return preview(saved.token, (await project()).profile, arg ?? "/");
+    if (arg === undefined || arg.startsWith("/")) {
+      const config = await project();
+      return preview(saved.token, config.profile, arg ?? "/", false, config.domain);
+    }
     return preview(saved.token, arg, input ?? "/");
   }
   if (command === "file" && (action === "upload" || action === "download")) {

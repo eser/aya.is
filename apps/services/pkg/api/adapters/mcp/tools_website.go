@@ -36,6 +36,15 @@ partials/footer.html and partials/story-card.html independently. Missing templat
 Example: <h1>{{ profile.title }}</h1>{% for story in stories %}{{ story-card }}{% endfor %}
 Public AYA data is escaped text. Fields: locale, title, profile.title/slug/description/picture,
 story.title/slug/summary/content/url/date/image, page.title/slug/summary/content.
+Use {{ profile.name }} for the localized name before " | " and {{ profile.title }} for the full title.
+Use {{ site.domain }} for the host and https://aya.is/{{ locale }}/{{ profile.slug }} for the profile.
+{{ profile.pages }} renders localized anchors for public pages in profile order. Place it inside <nav>.
+{{ profile.locales }} lists supported profile translation codes separated by spaces, default first.
+Example: <span data-locales="{{ profile.locales }}">{{ language-menu }}</span>
+{{ profile.link.github }}, {{ profile.link.youtube }}, {{ profile.link.linkedin }} and {{ profile.link.x }}
+resolve the first public featured HTTPS URL of that kind. Other profile link kinds work too.
+Example: <a class="social" href="{{ profile.link.github }}">GitHub</a>
+Missing or unsafe URLs produce empty text. Hide absent links in style.css with .social[href=""] { display:none }
 Use {{ story-markdown }} in story.html for rendered GitHub Flavored Markdown, highlighted code,
 heading anchors and %[YouTube URL] thumbnail links. PDF blocks become links. Raw HTML and
 JavaScript expressions in Markdown are never evaluated.

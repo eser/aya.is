@@ -34,6 +34,13 @@ WCAG AA contrast and purposeful motion that respects reduced motion. Provide a p
 
 Use live AYA data and components. Prefer {{ profile.title }}, {{ profile.description }}, {{ profile.picture }},
 {{ story-list }}, {{ story-reader }}, {{ page-reader }}, {{ theme-menu }} and {{ language-menu }}.
+Use {{ profile.name }} for the short name (before " | "), {{ profile.slug }} in AYA URLs and
+{{ site.domain }} for the current host. Preserve {{ profile.title }} where the full title is intended.
+Use {{ profile.pages }} inside navigation for localized public page links. Bind the language menu with
+`<span data-locales="{{ profile.locales }}">{{ language-menu }}</span>`.
+For featured public links use {{ profile.link.github }}, {{ profile.link.youtube }}, {{ profile.link.linkedin }}
+or {{ profile.link.x }} in quoted href attributes. Hide missing links with `.social[href=""] { display: none; }`.
+Check both populated and missing values. Do not copy profile text, social URLs, page lists or languages into templates.
 Keep Markdown, media, pagination and language handling dynamic. Use style.css and script.js for custom behavior.
 
 ## Preview and hand off

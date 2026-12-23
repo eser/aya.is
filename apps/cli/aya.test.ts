@@ -127,6 +127,9 @@ test("sync updates only the draft and mirrors only _site/ on request", async (t)
   });
   const skill = await readFile(join(projectDir, ".agents/skills/aya-site/SKILL.md"), "utf8");
   assert.match(skill, /name: aya-site/);
+  for (const field of ["profile.name", "profile.link.github", "profile.pages", "profile.locales", "site.domain"]) {
+    assert(skill.includes("{{ " + field + " }}"));
+  }
   assert.equal((await invoke(root, "agent", "instructions")).stdout.trim(), skill.trim());
   await invoke(projectDir, "site", "sync", "--dry-run");
   draft.files["_site/../outside"] = secret;
@@ -208,12 +211,17 @@ test("site preview renders AYA controls and Markdown outside the checkout", { ti
     await rm(root, { recursive: true, force: true, maxRetries: 3 });
   });
   const server = createServer((req, res) => {
-    const files = { "_site/page.html": { binary: false, content: "{{ theme-menu }}{{ page-reader }}" } };
+    const files = {
+      "_site/page.html": {
+        binary: false,
+        content: "{{ site.domain }} {{ profile.name }} {{ profile.locales }} {{ theme-menu }}{{ page-reader }}",
+      },
+    };
     const data =
       req.url === "/en/files?slug=eser"
-        ? { files }
+        ? { files, domains: { "example.org": true } }
         : req.url === "/en/profiles/eser"
-          ? { slug: "eser", title: "Eser" }
+          ? { slug: "eser", title: "Eser | SW³", translation_locales: ["tr", "en"] }
           : req.url === "/en/profiles/eser/pages/cv"
             ? {
                 visibility: "public",
@@ -247,6 +255,7 @@ test("site preview renders AYA controls and Markdown outside the checkout", { ti
     });
   });
   const html = await (await fetch(url)).text();
+  assert(html.includes("example.org Eser tr en"));
   assert(html.includes("<em>(2026)</em>"));
   assert(html.includes("data-aya-menu"));
   assert(html.includes("github-light github-dark"));
