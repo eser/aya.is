@@ -91,6 +91,10 @@ func registerFileRoutes(
 		slug := query.Get("slug")
 
 		requestCtx := ctx.Request.Context()
+		if strings.HasSuffix(ctx.Request.URL.Path, "/files/domains") {
+			return manageDomains(ctx, service, user, slug)
+		}
+
 		if ctx.Request.Method == http.MethodPut {
 			return writeFiles(ctx, service, user, slug)
 		}
@@ -99,6 +103,12 @@ func registerFileRoutes(
 
 		return fileResult(ctx, snapshot, err)
 	}
+	for _, method := range []string{"GET", "POST"} {
+		routes.Route(method+" /{locale}/files/domains", AuthMiddleware(authService, userService), private).
+			HasSummary("Manage profile domains").
+			HasResponse(http.StatusOK)
+	}
+
 	for _, method := range []string{"GET", "PUT"} {
 		routes.Route(method+" /{locale}/files", AuthMiddleware(authService, userService), private).
 			HasSummary("Manage private files").
@@ -127,4 +137,34 @@ func writeFiles(ctx *httpfx.Context, service *files.Service, user, slug string) 
 	next, err := service.Save(requestCtx, user, slug, change)
 
 	return fileResult(ctx, next, err)
+}
+
+func manageDomains(ctx *httpfx.Context, service *files.Service, user, slug string) httpfx.Result {
+	var input struct {
+		Action string `json:"action"`
+		Domain string `json:"domain"`
+	}
+
+	input.Action = "list"
+
+	if ctx.Request.Method == http.MethodPost {
+		decoder := json.NewDecoder(
+			http.MaxBytesReader(ctx.ResponseWriter, ctx.Request.Body, envelopeSize),
+		)
+		if !strings.HasPrefix(ctx.Request.Header.Get("Content-Type"), "application/json") ||
+			decoder.Decode(&input) != nil ||
+			!errors.Is(decoder.Decode(new(any)), io.EOF) {
+			return fileResult(ctx, nil, files.ErrInvalid)
+		}
+	}
+
+	result, err := service.ManageDomain(
+		ctx.Request.Context(),
+		user,
+		slug,
+		input.Action,
+		input.Domain,
+	)
+
+	return fileResult(ctx, result, err)
 }

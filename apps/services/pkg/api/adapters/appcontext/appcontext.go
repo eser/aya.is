@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
+	"strings"
 
 	"github.com/eser/aya.is/services/pkg/ajan/aifx"
 	"github.com/eser/aya.is/services/pkg/ajan/configfx"
@@ -660,6 +662,17 @@ func (a *AppContext) Init(ctx context.Context) error { //nolint:funlen,gocognit,
 	}
 
 	a.FileService = files.NewService(a.Repository)
+	dns := &a.Config.Profiles.DNSVerification
+	a.FileService.Domains = &files.DomainService{
+		Store:    a.Repository,
+		DNS:      profilesadapter.DomainDNS{Resolver: net.DefaultResolver, Config: dns},
+		Reserved: strings.Split(a.Config.Workers.DomainSync.BaseDomains, ","),
+		Target: files.DomainTarget{
+			CNAME: dns.ExpectedCNAME,
+			IPv4:  dns.ExpectedIPv4,
+			IPv6:  dns.ExpectedIPv6,
+		},
+	}
 	a.initPrivacy(ctx, exportStorage)
 
 	// ----------------------------------------------------

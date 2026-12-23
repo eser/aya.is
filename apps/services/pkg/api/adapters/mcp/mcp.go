@@ -34,6 +34,7 @@ func RegisterMCPRoutes(
 
 	registerSiteTools(server, service)
 	registerWebsiteTools(server, service)
+	registerDomainTools(server, service)
 	registerProfileTools(server, profileService)
 	registerStoryTools(server, storyService)
 	registerNewsTools(server, storyService)

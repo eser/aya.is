@@ -44,10 +44,12 @@ func TestFileSpaceIsolation(t *testing.T) {
  CREATE TABLE "user"(id char(26) PRIMARY KEY,individual_profile_id char(26),deleted_at timestamptz);
  CREATE TABLE profile_membership(profile_id char(26), member_profile_id char(26),kind text,
  deleted_at timestamptz,finished_at timestamptz);
- CREATE TABLE profile_custom_domain(id char(26) PRIMARY KEY,domain text,profile_id char(26),verification_status text);
+ CREATE TABLE profile_custom_domain(id char(26) PRIMARY KEY,domain text,profile_id char(26),
+ verification_status text,www_prefix boolean default true,
+ dns_verified_at timestamptz,last_dns_check_at timestamptz,unique(domain));
  INSERT INTO profile VALUES('p','alice',NULL),('q','bob',NULL);
  INSERT INTO "user" VALUES('a','p',NULL),('b','q',NULL);
- INSERT INTO profile_custom_domain VALUES('d','example.org','p','verified');
+ INSERT INTO profile_custom_domain(id,domain,profile_id,verification_status) VALUES('d','example.org','p','verified');
  `)
 	if err != nil {
 		t.Fatal(err)
@@ -66,6 +68,7 @@ func TestFileSpaceIsolation(t *testing.T) {
 
 	checkExpired(t, transaction, service)
 	checkUnpublish(t, transaction, service)
+	checkClaims(t, transaction, repo)
 }
 
 func checkExpired(t *testing.T, transaction *sql.Tx, service *files.Service) {
@@ -189,5 +192,71 @@ func checkUnpublish(t *testing.T, transaction *sql.Tx, service *files.Service) {
 	draft, err := service.LoadFiles(ctx, "a", "alice")
 	if err != nil || draft.Files["private"].Content != "secret" {
 		t.Fatalf("lost draft: %v", err)
+	}
+}
+
+func checkClaims(t *testing.T, transaction *sql.Tx, repo *Repository) {
+	t.Helper()
+	ctx := t.Context()
+
+	migration, err := os.ReadFile("../../../../etc/data/default/migrations/0069_domain_claims.sql")
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	up, down, _ := strings.Cut(string(migration), "-- +goose Down")
+
+	_, err = transaction.ExecContext(ctx, up)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	checkProof(t, repo)
+
+	_, err = transaction.ExecContext(ctx, down)
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func checkProof(t *testing.T, repo *Repository) {
+	t.Helper()
+	ctx := t.Context()
+
+	claim := files.DomainClaim{Domain: "demo.dev", Name: "_aya.demo.dev", Value: "proof"}
+	if !errors.Is(repo.StartClaim(ctx, "b", "alice", claim), files.ErrConflict) {
+		t.Fatal("non-owner")
+	}
+
+	err := repo.StartClaim(ctx, "a", "alice", claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	other := claim
+
+	other.Value = "other"
+
+	err = repo.StartClaim(ctx, "b", "bob", other)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !errors.Is(repo.CompleteClaim(ctx, "b", "bob", claim), files.ErrConflict) {
+		t.Fatal("wrong proof")
+	}
+
+	err = repo.CompleteClaim(ctx, "a", "alice", claim)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if !errors.Is(repo.CompleteClaim(ctx, "b", "bob", other), files.ErrConflict) {
+		t.Fatal("duplicate domain")
+	}
+
+	pending, err := repo.PendingClaims(ctx, "a", "alice")
+	if err != nil || len(pending) != 0 {
+		t.Fatal(pending, err)
 	}
 }

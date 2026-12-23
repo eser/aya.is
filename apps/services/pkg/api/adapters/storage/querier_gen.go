@@ -227,6 +227,23 @@ type Querier interface {
 	//    AND deleted_at IS NULL
 	//    AND updated_at < $3
 	ClearStaleOnlineLinks(ctx context.Context, arg ClearStaleOnlineLinksParams) (int64, error)
+	//CompleteDomainClaim
+	//
+	//  WITH added AS (
+	//    INSERT INTO profile_custom_domain (id, profile_id, domain, www_prefix,
+	//      verification_status, dns_verified_at, last_dns_check_at)
+	//    SELECT $1, c.profile_id, c.domain, FALSE, 'verified', NOW(), NOW()
+	//    FROM profile_domain_claim c JOIN owned_file_space a ON a.profile_id = c.profile_id
+	//    WHERE a.viewer = $2 AND a.slug = $3
+	//      AND c.domain = $4 AND c.challenge = $5 AND c.expires_at > NOW()
+	//      AND NOT EXISTS (SELECT 1 FROM profile_custom_domain d WHERE lower(d.domain) = c.domain
+	//        OR (d.www_prefix AND 'www.' || lower(d.domain) = c.domain))
+	//    ON CONFLICT (domain) DO NOTHING RETURNING profile_id, domain
+	//  )
+	//  DELETE FROM profile_domain_claim p USING added
+	//  WHERE p.profile_id = added.profile_id AND p.domain = added.domain
+	//  RETURNING p.domain
+	CompleteDomainClaim(ctx context.Context, arg CompleteDomainClaimParams) (string, error)
 	// Worker ID check prevents a timed-out worker from completing
 	// a job that was already re-claimed by another worker.
 	//
@@ -2895,6 +2912,13 @@ type Querier interface {
 	//  FROM "profile_data_export"
 	//  WHERE user_id = $1
 	ListDataExportsByUserID(ctx context.Context, arg ListDataExportsByUserIDParams) ([]*ProfileDataExport, error)
+	//ListDomainClaims
+	//
+	//  SELECT c.domain, c.challenge FROM profile_domain_claim c
+	//  JOIN owned_file_space a ON a.profile_id = c.profile_id
+	//  WHERE a.viewer = $1 AND a.slug = $2
+	//  AND c.expires_at > NOW() ORDER BY c.domain
+	ListDomainClaims(ctx context.Context, arg ListDomainClaimsParams) ([]*ListDomainClaimsRow, error)
 	//ListEnvelopesByConversation
 	//
 	//  SELECT
@@ -4702,6 +4726,25 @@ type Querier interface {
 	//    AND remote_id = $1
 	//    AND deleted_at IS NULL
 	SoftDeleteTelegramProfileLink(ctx context.Context, arg SoftDeleteTelegramProfileLinkParams) (int64, error)
+	//StartDomainClaim
+	//
+	//  WITH owner AS (
+	//    SELECT profile_id FROM owned_file_space WHERE viewer = $3 AND slug = $4
+	//  ), cleanup AS (
+	//    DELETE FROM profile_domain_claim WHERE profile_id IN (SELECT profile_id FROM owner)
+	//      AND expires_at <= NOW() AND domain <> $1
+	//  )
+	//  INSERT INTO profile_domain_claim AS c (profile_id, domain, challenge)
+	//  SELECT o.profile_id, $1, $2 FROM owner o
+	//  WHERE NOT EXISTS (SELECT 1 FROM profile_custom_domain d WHERE lower(d.domain) = $1
+	//    OR (d.www_prefix AND 'www.' || lower(d.domain) = $1))
+	//  AND (SELECT count(*) FROM profile_domain_claim p WHERE p.profile_id = o.profile_id
+	//    AND p.expires_at > NOW() AND p.domain <> $1) < 10
+	//  ON CONFLICT (profile_id, domain) DO UPDATE SET
+	//    challenge = CASE WHEN c.expires_at > NOW() THEN c.challenge ELSE excluded.challenge END,
+	//    expires_at = GREATEST(c.expires_at, excluded.expires_at)
+	//  RETURNING challenge
+	StartDomainClaim(ctx context.Context, arg StartDomainClaimParams) (string, error)
 	//TerminateActiveSessionsByUserID
 	//
 	//  UPDATE "session"

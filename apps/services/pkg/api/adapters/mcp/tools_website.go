@@ -10,6 +10,12 @@ import (
 )
 
 const siteGuide = `AYA custom websites
+Run aya site init PROFILE [DIRECTORY] to create a local project with aya.json, src, AGENTS.md and the aya-site skill.
+Inside that directory, aya site dev previews local templates. aya site sync uploads src, not project metadata.
+Use domain_list, domain_add and domain_verify (CLI: aya domain list PROFILE, aya domain add|verify PROFILE HOST).
+Add the returned TXT record and route the exact hostname using CNAME or apex A/AAAA at your DNS provider.
+Pending claims expire after seven days. Verification connects a public profile, not the draft.
+Never edit DNS without permission.
 From a local build, use aya site sync PROFILE DIRECTORY [--dry-run] [--delete].
 This updates the _site/ draft recursively. --delete removes remote-only site entries.
 Use a clean export without credentials or symlinks. Publish separately.
@@ -143,6 +149,48 @@ func registerWebsiteTools(server *mcp.Server, service *files.Service) {
 			}
 
 			return nil, fileVersion{Revision: next}, nil
+		})
+	}
+}
+
+type domainInput struct {
+	Profile string `json:"profile"`
+	Domain  string `json:"domain"  jsonschema:"Exact hostname without protocol or path"`
+}
+
+func registerDomainTools(server *mcp.Server, service *files.Service) {
+	mcp.AddTool(server, &mcp.Tool{ //nolint:exhaustruct // SDK defaults
+		Name: "domain_list", Description: "List verified domains, pending TXT proofs and AYA routing targets for owners.",
+	}, func(ctx context.Context, _ *mcp.CallToolRequest, input listInput) (
+		*mcp.CallToolResult, files.DomainResult, error,
+	) {
+		user, _ := ctx.Value(callerKey{}).(string)
+
+		result, err := service.ManageDomain(ctx, user, input.Profile, "list", "")
+		if err != nil {
+			return nil, files.DomainResult{}, fmt.Errorf("manage domain: %w", err)
+		}
+
+		return nil, result, nil
+	})
+
+	for action, description := range map[string]string{
+		"add":    "Request DNS records for an owned profile. Does not change DNS or publish.",
+		"verify": "Verify the TXT proof and DNS routing, then connect the exact hostname. Does not publish a draft.",
+	} {
+		mcp.AddTool(server, &mcp.Tool{ //nolint:exhaustruct // SDK defaults
+			Name: "domain_" + action, Description: description,
+		}, func(ctx context.Context, _ *mcp.CallToolRequest, input domainInput) (
+			*mcp.CallToolResult, files.DomainResult, error,
+		) {
+			user, _ := ctx.Value(callerKey{}).(string)
+
+			result, err := service.ManageDomain(ctx, user, input.Profile, action, input.Domain)
+			if err != nil {
+				return nil, files.DomainResult{}, fmt.Errorf("manage domain: %w", err)
+			}
+
+			return nil, result, nil
 		})
 	}
 }

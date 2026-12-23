@@ -158,6 +158,11 @@ func redactionSteps(
 			[]any{profileID},
 		},
 		{
+			"domain claims",
+			`DELETE FROM profile_domain_claim WHERE profile_id = $1`, modeAlways,
+			[]any{profileID},
+		},
+		{
 			"custom domains",
 			`DELETE FROM "profile_custom_domain" WHERE profile_id = $1`,
 			modeAlways,

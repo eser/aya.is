@@ -52,9 +52,13 @@ type Repository interface {
 	) (int32, error)
 	Published(ctx context.Context, domain, slug string) (Tree, error)
 }
-type Service struct{ Repository }
+type Service struct {
+	Repository
 
-func NewService(repo Repository) *Service { return &Service{Repository: repo} }
+	Domains *DomainService
+}
+
+func NewService(repo Repository) *Service { return &Service{Repository: repo, Domains: nil} }
 
 func validPath(name, clean string) bool {
 	if clean == "" || len(name) > maxPath || strings.ContainsAny(name, "\\\x00\n\r") ||

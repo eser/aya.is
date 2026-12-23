@@ -307,6 +307,13 @@ type ProfileDataExport struct {
 	UpdatedAt    sql.NullTime   `db:"updated_at" json:"updated_at"`
 }
 
+type ProfileDomainClaim struct {
+	ProfileID string    `db:"profile_id" json:"profile_id"`
+	Domain    string    `db:"domain" json:"domain"`
+	Challenge string    `db:"challenge" json:"challenge"`
+	ExpiresAt time.Time `db:"expires_at" json:"expires_at"`
+}
+
 type ProfileLink struct {
 	ID                        string                `db:"id" json:"id"`
 	ProfileID                 string                `db:"profile_id" json:"profile_id"`
