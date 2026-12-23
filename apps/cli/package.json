@@ -1,6 +1,6 @@
 {
   "name": "@eserstack/aya",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Manage AYA profiles, files and custom sites from the terminal",
   "homepage": "https://aya.is",
   "license": "Apache-2.0",
