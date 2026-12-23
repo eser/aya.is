@@ -55,7 +55,20 @@ test("CLI routes named and generic commands through the same tools and keeps tok
   const upload = await run("file", "upload", "test", "2", "notes/binary", target);
   assert.equal(JSON.parse(upload.stdout).content, "AP8=");
   await assert.rejects(run("api", "GET", "//other.example/path"), /relative AYA API path/);
-  assert.deepEqual(calls, ["site_create", "site_create", "file_read", "file_edit"]);
+  await run("domain", "list", "test");
+  for (const action of ["add", "verify"]) {
+    const result = await run("domain", action, "test", "example.org");
+    assert.deepEqual(JSON.parse(result.stdout), { profile: "test", domain: "example.org" });
+  }
+  assert.deepEqual(calls, [
+    "site_create",
+    "site_create",
+    "file_read",
+    "file_edit",
+    "domain_list",
+    "domain_add",
+    "domain_verify",
+  ]);
 });
 
 test("sync updates only the draft and mirrors only _site/ on request", async (t) => {
@@ -68,6 +81,7 @@ test("sync updates only the draft and mirrors only _site/ on request", async (t)
   const secret = { content: "private", binary: false };
   const draft = {
     revision: 4,
+    domains: { "example.org": false },
     files: { "private.txt": secret, "_site/old": secret, "_site2/notes": secret } as Record<string, typeof secret>,
   };
   let conflict = false;
@@ -95,6 +109,33 @@ test("sync updates only the draft and mirrors only _site/ on request", async (t)
     promisify(execFile)(cli, [...prefix, "site", "sync", "eser", dir, ...args], {
       env: { ...process.env, AYA_LOCALE: "en", AYA_CONFIG_DIR: root, AYA_API_URL: api },
     });
+  const projectDir = join(root, "project");
+  const invoke = (cwd: string, ...args: string[]) =>
+    promisify(execFile)(cli, [...prefix, ...args], {
+      cwd,
+      env: { ...process.env, AYA_LOCALE: "en", AYA_CONFIG_DIR: root, AYA_API_URL: api },
+    });
+  const init = () => invoke(root, "site", "init", "eser", projectDir);
+  await init();
+  await assert.rejects(init(), /EEXIST/);
+  assert.equal(await readFile(join(projectDir, "src/old"), "utf8"), "private");
+  await assert.rejects(readFile(join(projectDir, "src/private.txt")), /ENOENT/);
+  assert.deepEqual(JSON.parse(await readFile(join(projectDir, "aya.json"), "utf8")), {
+    profile: "eser",
+    domain: "example.org",
+    revision: 4,
+  });
+  const skill = await readFile(join(projectDir, ".agents/skills/aya-site/SKILL.md"), "utf8");
+  assert.match(skill, /name: aya-site/);
+  assert.equal((await invoke(root, "agent", "instructions")).stdout.trim(), skill.trim());
+  await invoke(projectDir, "site", "sync", "--dry-run");
+  draft.files["_site/../outside"] = secret;
+  await assert.rejects(invoke(root, "site", "init", "eser", "unsafe"), /Unsafe draft path/);
+  delete draft.files["_site/../outside"];
+  delete draft.files["_site/old"];
+  await invoke(root, "site", "init", "eser", "starter");
+  assert.match(await readFile(join(root, "starter/src/index.html"), "utf8"), /story-list/);
+  draft.files["_site/old"] = secret;
   assert.deepEqual(JSON.parse((await run("--delete", "--dry-run")).stdout).removed, ["_site/old"]);
   assert.equal(writes, 0);
   await run();

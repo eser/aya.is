@@ -5,7 +5,7 @@ import { isUtf8 } from "node:buffer";
 
 const maxBytes = 8 << 20;
 const maxEntries = 256;
-type Tree = Record<string, { content: string; binary: boolean }>;
+export type Tree = Record<string, { content: string; binary: boolean }>;
 
 export function encodeFile(name: string, bytes: Buffer) {
   const binary = !/\.(html|css|js|md|json|txt)$/i.test(name) || !isUtf8(bytes);

@@ -46,3 +46,39 @@ aya site preview PROFILE
 Sync changes the draft. Publishing is a separate action. Run `aya --help` for commands and examples.
 
 See the [release guide](https://github.com/eser/aya.is/blob/main/apps/cli/releasing.md) for local builds and CI.
+
+## Local site projects
+
+Run `aya site init seyma seyma-site` after login. The directory must be new. Omit the profile to be prompted.
+The CLI copies the profile’s existing `_site/` draft into `src/`, or generates a starter if empty.
+It creates `aya.json` with the profile, revision and domain, plus agent instructions and
+`.agents/skills/aya-site/SKILL.md`. Use `aya agent instructions` to read the bundled skill offline.
+
+```sh
+cd seyma-site
+aya site dev
+# Refresh after editing src/. Stop the local server with Ctrl+C.
+aya site sync --dry-run
+aya site sync
+aya site preview
+```
+
+If the revision changed, initialize a separate directory and reconcile edits before syncing.
+After explicit approval, check the exact verified domain in `aya.json` and run `aya site publish`.
+Publication requires matching local files and a matching draft revision.
+
+## Custom domains
+
+In the profile file settings or via CLI, start a claim and inspect the required records.
+
+```sh
+aya domain add seyma blog.example.org
+aya domain list seyma
+# Configure DNS at your provider, then check propagation.
+aya domain verify seyma blog.example.org
+```
+
+Set the returned TXT name and value and point the requested hostname at the indicated CNAME target
+or configured A/AAAA addresses. Claims expire after seven days. Verification connects that exact hostname.
+Publish the custom template separately. MCP exposes the same operations as `domain_add`, `domain_list`
+and `domain_verify`.

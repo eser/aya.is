@@ -1,5 +1,5 @@
 // Copyright 2023-present Eser Ozvataf and other contributors. All rights reserved. Apache-2.0 license.
-import { chmod, copyFile } from "node:fs/promises";
+import { chmod, copyFile, readFile } from "node:fs/promises";
 import { isBuiltin } from "node:module";
 import { resolve } from "node:path";
 import { build } from "vite";
@@ -13,7 +13,11 @@ await build({
   envFile: false,
   publicDir: false,
   plugins: [siteControlsPlugin()],
-  define: { __AYA_BUNDLED__: "true", "process.env.NODE_ENV": JSON.stringify("production") },
+  define: {
+    __AYA_SITE_SKILL__: JSON.stringify(await readFile(resolve(root, "skills/aya-site/SKILL.md"), "utf8")),
+    __AYA_BUNDLED__: "true",
+    "process.env.NODE_ENV": JSON.stringify("production"),
+  },
   resolve: { alias: { "@": resolve(import.meta.dirname, "src") } },
   ssr: { noExternal: true },
   build: {

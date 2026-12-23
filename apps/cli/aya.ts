@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { text } from "node:stream/consumers";
 
+import { askProfile, initSite, instructions, project, saveProject } from "./project.ts";
 import metadata from "./package.json" with { type: "json" };
 import { encodeFile, planSite, readSite } from "./site-sync.ts";
 
@@ -23,8 +24,14 @@ aya mcp call NAME [JSON]       Call any MCP tool. Use - for stdin
 aya file list|read|edit|remove [JSON]
 aya file upload PROFILE REVISION PATH LOCAL_FILE
 aya file download PROFILE PATH LOCAL_FILE
-aya site sync PROFILE DIRECTORY [--dry-run] [--delete]   Update the draft. --delete prunes remote-only _site/ entries
-aya site preview PROFILE [/stories/slug]   Serve a private preview on loopback
+aya agent instructions         Print the bundled aya-site skill
+aya site init [PROFILE] [DIRECTORY]   Create a new local project from the draft or starter
+aya site dev [/stories/slug]   Preview local src, refresh to see edits
+aya domain list PROFILE        Show verified names and pending DNS records
+aya domain add|verify PROFILE HOST   Request records or verify ownership and routing
+aya site sync [PROFILE DIRECTORY] [--dry-run] [--delete]   Update the draft. --delete prunes remote-only _site/ entries
+aya site publish               Publish matching project draft to the verified domain in aya.json
+aya site preview [PROFILE] [/stories/slug]   Serve a private preview on loopback
 aya site help                  Read the AYA website authoring manual
 aya site create|edit-file|publish|unpublish [JSON]
 
@@ -154,7 +161,13 @@ async function rpc(token: string | undefined, method: string, params: unknown) {
   return reply.result;
 }
 
-async function preview(token: string, profile: string, route: string) {
+function filesPath(profile: string) {
+  return "/" + locale + "/files?slug=" + encodeURIComponent(profile);
+}
+async function workspace(profile: string, token: string) {
+  return (await request(filesPath(profile), "GET", token)).data;
+}
+async function preview(token: string, profile: string, route: string, local = false) {
   const { publishedFiles, renderWebsite } = await import("../webclient/src/lib/website.ts");
   const { siteData } = await import("../webclient/src/lib/site-data.ts");
   const parts = route.split("/").filter(Boolean);
@@ -164,7 +177,7 @@ async function preview(token: string, profile: string, route: string) {
     parts.some((part) => !/^[-a-zA-Z0-9_]+$/.test(part))
   )
     throw new Error("Expected /, /page or /stories/slug");
-  const workspace = await request("/" + locale + "/files?slug=" + encodeURIComponent(profile), "GET", token);
+  const snapshot = await workspace(profile, token);
   const data = await siteData(api + "/" + locale, locale, profile, parts);
   if (data === null) throw new Error("Public content unavailable");
   // The bundled CLI resolves the renderer’s virtual modules at build time.
@@ -172,7 +185,9 @@ async function preview(token: string, profile: string, route: string) {
     typeof __AYA_BUNDLED__ === "undefined"
       ? (await import("../webclient/site-controls.ts")).buildSiteControls
       : undefined;
-  const result = await renderWebsite(publishedFiles(workspace.data.files), data, controls);
+  const render = async () =>
+    renderWebsite(publishedFiles(local ? await readSite("src", file) : snapshot.files), data, controls);
+  const initial = await render();
   const path = "/" + randomUUID();
   const { serveStoryPdf } = await import("../webclient/src/server/story-pdf.ts");
   const server = createServer(async (req, res) => {
@@ -190,6 +205,11 @@ async function preview(token: string, profile: string, route: string) {
       } catch {
         res.writeHead(502).end();
       }
+      return;
+    }
+    const result = local ? await render().catch(() => null) : initial;
+    if (result === null) {
+      res.writeHead(500).end("Unable to render src. Check files and refresh.");
       return;
     }
     res.writeHead(200, {
@@ -241,29 +261,76 @@ async function main() {
     });
     return login(action !== "--no-open");
   }
-  if (command === "site" && action === "sync") {
-    if (saved === null) throw new Error("Run aya login first.");
-    const flags = process.argv.slice(6);
+  if (command === "agent" && action === "instructions") return instructions();
+  if (command === "domain") {
+    if (!saved) throw new Error("Run aya login first.");
     if (
       !arg ||
-      !input ||
-      input.startsWith("--") ||
-      arg.startsWith("--") ||
+      !["add", "list", "verify"].includes(action) ||
+      (action === "list" ? input !== undefined : !input) ||
+      process.argv.length > 6
+    )
+      throw new Error(usage);
+    const result = await rpc(saved.token, "tools/call", {
+      name: "domain_" + action,
+      arguments: { profile: arg, domain: input },
+    });
+    return result.structuredContent;
+  }
+  if (command === "site" && action === "init") {
+    if (!saved) throw new Error("Run aya login first.");
+    const profile = arg ?? (await askProfile());
+    if (!/^[a-zA-Z0-9_-]+$/.test(profile) || process.argv.length > 6) throw new Error(usage);
+    const space = await workspace(profile, saved.token);
+    return initSite(profile, input ?? profile + "-site", space);
+  }
+  if (command === "site" && action === "dev") {
+    if (!saved) throw new Error("Run aya login first.");
+    const config = await project();
+    return preview(saved.token, config.profile, arg ?? "/", true);
+  }
+  if (command === "site" && action === "publish" && arg === undefined) {
+    if (!saved) throw new Error("Run aya login first.");
+    const config = await project();
+    const current = await workspace(config.profile, saved.token);
+    if (!config.domain || !Object.hasOwn(current.domains, config.domain))
+      throw new Error("Set a verified domain in aya.json first.");
+    const diff = planSite(current.files, await readSite("src", file), true);
+    if (config.revision !== current.revision || diff.updated.length || diff.removed.length)
+      throw new Error("Draft differs from this project. Review aya site sync --dry-run --delete before publishing.");
+    const published = await rpc(saved.token, "tools/call", { name: "site_publish", arguments: config });
+    await saveProject({ ...config, revision: published.structuredContent.revision });
+    return published.structuredContent;
+  }
+  if (command === "site" && action === "sync") {
+    if (saved === null) throw new Error("Run aya login first.");
+    const config = arg === undefined || arg.startsWith("--") ? await project() : null;
+    const flags = process.argv.slice(config === null ? 6 : 4);
+    const profile = config?.profile ?? arg;
+    const directory = config === null ? input : "src";
+    if (
+      !profile ||
+      !directory ||
+      directory.startsWith("--") ||
       flags.some((flag) => !["--dry-run", "--delete"].includes(flag))
     )
       throw new Error(usage);
-    const site = await readSite(input, file);
-    const path = "/" + locale + "/files?slug=" + encodeURIComponent(arg);
-    const current = (await request(path, "GET", saved.token)).data;
+    const site = await readSite(directory, file);
+    const current = await workspace(profile, saved.token);
     const { files, updated, removed } = planSite(current.files, site, flags.includes("--delete"));
     const dryRun = flags.includes("--dry-run");
     let revision = current.revision;
-    if (!dryRun && updated.length + removed.length > 0)
-      revision = (await request(path, "PUT", saved.token, { files, revision, action: "save" })).data;
-    return { profile: arg, dryRun, revision, updated, removed };
+    if (!dryRun && updated.length + removed.length > 0) {
+      if (config !== null && config.revision !== revision)
+        throw new Error("Draft changed. Reconcile with a fresh aya site init before syncing.");
+      revision = (await request(filesPath(profile), "PUT", saved.token, { files, revision, action: "save" })).data;
+    }
+    if (config !== null && !dryRun && revision !== config.revision) await saveProject({ ...config, revision });
+    return { profile, dryRun, revision, updated, removed };
   }
   if (command === "site" && action === "preview") {
-    if (saved === null || arg === undefined) throw new Error("Sign in and specify a profile");
+    if (saved === null) throw new Error("Run aya login first.");
+    if (arg === undefined || arg.startsWith("/")) return preview(saved.token, (await project()).profile, arg ?? "/");
     return preview(saved.token, arg, input ?? "/");
   }
   if (command === "file" && (action === "upload" || action === "download")) {
