@@ -56,7 +56,7 @@ jobs:
         run: |
           pnpm pack --pack-destination "$RUNNER_TEMP"
           mv "$RUNNER_TEMP"/eserstack-aya-*.tgz aya.tgz
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: cli-package
           path: apps/cli/aya.tgz
@@ -108,7 +108,7 @@ jobs:
           node --test ../apps/cli/aya.test.ts
           cd dist
           tar -czf "../../aya-$PLATFORM.tar.gz" "$binary" LICENSE
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: binary-${{ matrix.platform }}
           path: aya-*.tar.gz
@@ -144,7 +144,7 @@ jobs:
           sha256sum aya-*.tar.gz > SHA256SUMS
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest=false \
             --title "AYA CLI ${GITHUB_REF_NAME#aya-cli-}" --generate-notes aya-*.tar.gz SHA256SUMS
-      - uses: actions/upload-artifact@v6
+      - uses: actions/upload-artifact@v7
         with:
           name: formula
           path: aya.rb
